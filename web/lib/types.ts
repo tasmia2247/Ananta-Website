@@ -57,7 +57,7 @@ export interface Product extends Entry {
   business_unit_items?: RefItem[];
   media_id: number | null;
   media?: Media | null;
-  gallery: number[];
+  gallery: Media[];
   featured: boolean;
 }
 
@@ -66,7 +66,14 @@ export interface Site {
   menus: Record<string, MenuItem[]>;
   offices: Entry[];
   legal: Entry[];
-  heroes?: Entry[];
+  /** Page hero photos keyed by page (settings "pagehero.<page>"). */
+  heroes?: Record<string, Media | null>;
+}
+
+/** /item/:module/:key — the record plus related records (related.more for news and products). */
+export interface ItemResult<T = Entry> {
+  item: T & { preview?: boolean };
+  related: { more?: T[]; [group: string]: any };
 }
 
 export interface ListResult<T = Entry> {
@@ -74,4 +81,13 @@ export interface ListResult<T = Entry> {
   total: number;
   page?: number;
   limit?: number;
+}
+
+/** Query-string values as pages read them (repeated keys are not used on this site). */
+export type Query = Record<string, string | undefined>;
+
+/** Props Next passes to a page or generateMetadata (both are promises in Next 15). */
+export interface PageProps<P extends Record<string, string> = Record<string, never>> {
+  params: Promise<P>;
+  searchParams: Promise<Query>;
 }

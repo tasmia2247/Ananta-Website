@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import type { Metadata } from 'next';
-import type { Entry, ListResult, Site } from './types';
+import type { Entry, ItemResult, ListResult, Site } from './types';
 
 const API = process.env.API_URL || 'http://localhost:3500';
 
@@ -40,8 +40,8 @@ export const getList = <T = Entry>(module: string, query: Record<string, string 
   return api<ListResult<T>>(`/list/${module}${s ? `?${s}` : ''}`).then((r) => r || { items: [], total: 0 });
 };
 
-export const getItem = <T = Entry>(module: string, key: string | number, preview?: string | null): Promise<T | null> =>
-  api<T>(`/item/${module}/${encodeURIComponent(key)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, { preview });
+export const getItem = <T = Entry>(module: string, key: string | number, preview?: string | null): Promise<ItemResult<T> | null> =>
+  api<ItemResult<T>>(`/item/${module}/${encodeURIComponent(key)}${preview ? `?preview=${encodeURIComponent(preview)}` : ''}`, { preview });
 
 interface PageMetaInput {
   title?: string | null;

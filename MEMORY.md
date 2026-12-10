@@ -77,7 +77,7 @@ Run it inside `web/`, then delete `.next-check`.
 
 ## 5. Brand and design system
 
-- **Logo:** a perforated square "stamp" in steel blue with a dashed wire globe, next to the condensed monoline **ANANTA** wordmark. It is redrawn as an SVG in `admin/src/Logo.jsx`, copied to `web/components/Logo.jsx`, and exports `Mark`, `Wordmark` and `Logo`.
+- **Logo:** a perforated square "stamp" in steel blue with a dashed wire globe, next to the condensed monoline **ANANTA** wordmark. It is redrawn as an SVG in `admin/src/Logo.jsx`, copied to `web/components/Logo.tsx`, and exports `Mark`, `Wordmark` and `Logo`.
 - **Palette:**
 
   | Name | Hex |
@@ -198,34 +198,34 @@ Run it inside `web/`, then delete `.next-check`.
   - publisher and editor
   - investor_officer and enquiry_officer
   - viewer
-- **Blocks types** (`pages.sections`): text, image, quote, stats, cta, columns. The website renders them in `web/components/Blocks.jsx`.
+- **Blocks types** (`pages.sections`): text, image, quote, stats, cta, columns. The website renders them in `web/components/Blocks.tsx`.
 
 ## 8. Website (`web/`)
 
 - **Data access:** `lib/api.ts` exports `api()`, `getSite()` (cached), `getList()`, `getItem()` and `pageMeta()`. The root layout's title template appends the site name, so `pageMeta` gives the bare title.
 - **3D (`components/three/`):**
-  - `Scenes.jsx`:
+  - `Scenes.tsx`:
     - `GlobeScene`: fibonacci dot sphere lit near the cursor, dashed lat/long grid, arcs from Dhaka to Europe and North America, home beacon, two infinity threads, dust
     - `FabricScene`: twill shader with cursor ripple; its `stage` prop re-weaves it per process step
     - `ImageScene`: cursor bulge plus RGB shift
     - `ThreadScene`: the inner-page header background
-  - `shaders.js`: the GLSL
-  - `pointer.js`: page-wide pointer tracking, so canvases react even under text
-  - `Stage.jsx`: the Canvas; pauses when off screen or `paused`, honours reduced motion
-  - `LazyStage.jsx`: loads `Stage` through `next/dynamic` with ssr:false
-- **Home page (`app/page.jsx`):** redesigned on 2026-12-08 after a mockup from the user, in an editorial photo style. It keeps the logo colours and Antonio headlines (the user chose this over the mockup's maroon/serif look). Sections:
-  1. `home/PhotoHero.jsx`:
+  - `shaders.ts`: the GLSL
+  - `pointer.ts`: page-wide pointer tracking, so canvases react even under text
+  - `Stage.tsx`: the Canvas; pauses when off screen or `paused`, honours reduced motion
+  - `LazyStage.tsx`: loads `Stage` through `next/dynamic` with ssr:false
+- **Home page (`app/page.tsx`):** redesigned on 2026-12-08 after a mockup from the user, in an editorial photo style. It keeps the logo colours and Antonio headlines (the user chose this over the mockup's maroon/serif look). Sections:
+  1. `home/PhotoHero.tsx`:
      - full-bleed photo rendered through `ImageScene`, which bulges toward the cursor; with no photo it shows `GlobeScene`
      - the active slide must reset `left`, `top` and `transform` (`.ph-content .hero-slide.on`), or the text shifts right of the logo. The title is sized by `min(vw, vh)` so 3-line titles never run under the header
      - `[data-depth]` layers that drift with the cursor
      - headlines rotate through the published slides (slide `theme` is no longer used on the home page)
      - two buttons and a scroll cue
      - a glass stats row: Companies (unit count), plus the statistics named Workforce, Sewing lines and Monthly capacity
-  2. "Our group" (`#group`): the intro, a dashed rule with the logo, and `home/GroupCarousel.jsx`. It is a drag/scroll-snap carousel of business units; units with no cover get a generated card with a dashed globe and their short name in outline.
+  2. "Our group" (`#group`): the intro, a dashed rule with the logo, and `home/GroupCarousel.tsx`. It is a drag/scroll-snap carousel of business units; units with no cover get a generated card with a dashed globe and their short name in outline.
   3. Products: up to 4 categories (those with photos first) as tall "studio" `TiltCard`s. The white-background product shots use `mix-blend-mode: multiply` on `.prod-img`. Keep it off the `img` and keep `.prod-img` out of the translateZ layer, or the white boxes come back.
   4. Capabilities band: the photo from `home.capabilities_image`, or the 3D `FabricScene` when that is empty.
   5. Production journey: 7 tiles picked from services by icon (sample, sourcing, cutting, sewing, washing, finishing, logistics). They expand on hover; a service photo is used when it has one. On mobile they scroll horizontally.
-  6. Facilities: up to 6 icon cards, one per icon, capabilities first. Icons are in `components/StepIcons.jsx`.
+  6. Facilities: up to 6 icon cards, one per icon, capabilities first. Icons are in `components/StepIcons.tsx`.
   7. Sustainability band: the photo from `home.sustain_image`, or the 3D globe when empty. It shows 3 initiatives that have a `metric`, plus the certifications marquee.
   8. Pinned milestones, clients marquee, news and the fabric CTA, all unchanged.
 - **Spacing and reveals (2026-12-09):** the user reported big empty gaps on the home page. Two causes:
@@ -250,7 +250,7 @@ Run it inside `web/`, then delete `.next-check`.
   - These are mood images, not Ananta's real products. Replace them with real product photography when available.
   - The home "What we make" cards are now full-bleed photo cards with a navy gradient (CSS block "Product category cards" at the end of globals.css). They are no longer cut-out `mix-blend-mode` shots.
 - **Product detail page (2026-12-09):** at the user's request there is no dark PageHero; the page is a clean ivory two-column layout.
-  - The left column is `components/ProductViewer.jsx`, a CSS-3D block with the photo on the front face, `gallery[0]` (or the mirrored photo) on the back, and 9 px edges.
+  - The left column is `components/ProductViewer.tsx`, a CSS-3D block with the photo on the front face, `gallery[0]` (or the mirrored photo) on the back, and 9 px edges.
   - It turns with the cursor (±23°), spins 360° on drag with inertia, has Front, Side and Back buttons, and sways when idle.
   - The right column shows breadcrumbs, the category, a serif name, the description (falling back to the category's description) and a spec list.
   - `summary` ("Buyer: …; Category: …") is deliberately **not shown** and not used as the meta description; the user asked to remove it.
@@ -272,7 +272,7 @@ Run it inside `web/`, then delete `.next-check`.
   - **Image palettes:**
     - `media_assets.palette` (jsonb) holds up to 5 hex colours from k-means. `server/src/palette.js` computes it in `storeFile` for every new upload; the 211 existing images were backfilled.
     - The public API exposes it as `media.palette`.
-    - `web/lib/palette.ts` provides `colourName` (vintage names such as Cognac, Airy blue and Navy blazer), `soften`, `swatches` and `backdrop`. `components/Swatches.jsx` renders dots or Pantone-style cards.
+    - `web/lib/palette.ts` provides `colourName` (vintage names such as Cognac, Airy blue and Navy blazer), `soften`, `swatches` and `backdrop`. `components/Swatches.tsx` renders dots or Pantone-style cards.
   - **Where the palettes appear:**
     - Product list and related cards (`.pcard`): a mounted print on a tint from the photo, an italic caption with a rule, and swatch dots.
     - Product page: an arched backdrop tinted from the photo, plus a "Colour story" of Pantone-style cards.
@@ -296,7 +296,7 @@ Run it inside `web/`, then delete `.next-check`.
   - AI generation through the Vercel AI Gateway (team "ShinZaiden's projects", model `bfl/flux-3.1-image`) failed on 2026-12-08 with 401 "rejected the credential", twice, and nothing was billed. The user has to grant the connector AI Gateway access before retrying.
   - Planned set (~22 images): a hero, a denim needle close-up, aerial solar roofs, 7 category portraits, 7 journey steps and 5 activity covers. Unit building slots must stay real photos.
   - Label any AI images in the media library as illustrations.
-- Removed: `home/Hero.jsx` (old slider) and `home/ProductList.jsx`. `home/Process.jsx` is still used by /capabilities.
+- Removed: `home/Hero.tsx` (old slider) and `home/ProductList.tsx`. `home/Process.tsx` is still used by /capabilities.
 - **Other pages:**
   - about (`#leadership`)
   - business-units/[slug], products/[slug] (`?category=`), capabilities, sustainability, certifications, clients
@@ -309,8 +309,8 @@ Run it inside `web/`, then delete `.next-check`.
   - `SmoothScroll` (Lenis on the GSAP ticker; exposes `window.__lenis`, plus a progress line)
   - `Cursor` (dot and ring; `data-cursor="Label"` shows a label)
   - `Header` (hides on scroll down, full-screen menu below 1120 px)
-  - `template.jsx` (steel curtain page transition)
-- **`middleware.js`:** legacy redirects from `/api/public/redirects`, cached for 60 s, matching path and query (for example `/news.php?news_id=127`).
+  - `template.tsx` (steel curtain page transition)
+- **`middleware.ts`:** legacy redirects from `/api/public/redirects`, cached for 60 s, matching path and query (for example `/news.php?news_id=127`).
 - **Security headers:** CSP and the rest in `next.config.mjs`. The CSP only allows frames from youtube-nocookie, vimeo and google.com, for the map.
 
 ## 9. Content and migration status
@@ -418,7 +418,7 @@ Run it inside `web/`, then delete `.next-check`.
 - Production hosting: reverse proxy, HTTPS, `NODE_ENV=production`, `ADMIN_STATIC=1`.
 
 ## Inner-page photo headers (2026-12-09)
-- `web/components/PageHero.jsx` is now async: with a photo it renders a light editorial banner (`.phero-ed`: ivory left, photo right with powder-blue soft-light tint and ivory veil; on mobile the photo sits on top and text below). Without a photo it falls back to the old dark midnight header with the thread canvas.
+- `web/components/PageHero.tsx` is now async: with a photo it renders a light editorial banner (`.phero-ed`: ivory left, photo right with powder-blue soft-light tint and ivory veil; on mobile the photo sits on top and text below). Without a photo it falls back to the old dark midnight header with the thread canvas.
 - Photo source: `photo` prop, else `heroes[page]` from `/api/public/site`, else `heroes.pages`. Every page passes `page="…"` (about, business_units, products, capabilities, sustainability, news, careers, contact, certifications, clients, downloads, media, investors, pages).
 - Settings keys are `pagehero.<page>` (grp `pages`, type media; admin tab "Page header photos"). NOT `hero.*` — that prefix belongs to the home slider settings. `publicSettings()` now includes grp `pages`.
 - Business unit detail pages use the unit's own `cover` in the header (the separate ParallaxImage under it was removed). News articles keep the generic news header photo plus their cover below.
@@ -426,14 +426,14 @@ Run it inside `web/`, then delete `.next-check`.
 
 ## Home "Interactive showcase" (2026-12-09)
 - From a Pinterest reference (ORZR "interactive showcase": products floating on a plain backdrop, "Scroll · Select · Explore"). The user's videos didn't actually play (frozen pin + end screen), so the motion is our own interpretation.
-- `web/components/home/Showcase.jsx` (client): 8 pieces (6 on mobile ≤760px) at fixed SPOTS with depth; one rAF loop (runs only while on screen) does idle bob, cursor parallax by depth, scroll drift by depth; click flies a piece to the focus point and shows `.sc-info` (name, category, swatches, View piece link); Esc / click outside closes. Honors prefers-reduced-motion.
-- Placed on the home page just before the "What we make" editorial section. Items are built in `app/page.jsx` from `getList('products')`: round-robin across categories, no media used twice.
+- `web/components/home/Showcase.tsx` (client): 8 pieces (6 on mobile ≤760px) at fixed SPOTS with depth; one rAF loop (runs only while on screen) does idle bob, cursor parallax by depth, scroll drift by depth; click flies a piece to the focus point and shows `.sc-info` (name, category, swatches, View piece link); Esc / click outside closes. Honors prefers-reduced-motion.
+- Placed on the home page just before the "What we make" editorial section. Items are built in `app/page.tsx` from `getList('products')`: round-robin across categories, no media used twice.
 - Styles: `.sc*` block at the end of `globals.css`.
 
 ## Products page clothes rail (2026-12-09)
 - From the user's Pinterest screenshots (garments hanging on a rail, chosen one named below with a "Shop the collection" button).
-- `web/components/Rail.jsx` (client): hangers on a full-width rod (rod is a background on `.rail-view`, so hangers slide along it). Each hanger is a damped pendulum (`--sw` angle): cursor brushing past and rail scrolling/dragging push it; click selects (lifts, name + category + "View piece" below). Mouse drag scrolls the rail; touch swipes natively. Honors reduced motion.
-- `app/products/page.jsx` renders it between the PageHero and the tabs/grid when the current view has more than 2 distinct photos (max 16; on "All" it mixes categories round-robin). Styles: `.rail-*` at the end of `globals.css`.
+- `web/components/Rail.tsx` (client): hangers on a full-width rod (rod is a background on `.rail-view`, so hangers slide along it). Each hanger is a damped pendulum (`--sw` angle): cursor brushing past and rail scrolling/dragging push it; click selects (lifts, name + category + "View piece" below). Mouse drag scrolls the rail; touch swipes natively. Honors reduced motion.
+- `app/products/page.tsx` renders it between the PageHero and the tabs/grid when the current view has more than 2 distinct photos (max 16; on "All" it mixes categories round-robin). Styles: `.rail-*` at the end of `globals.css`.
 
 ## Page headers v2 — midnight→blue + beige, vintage photos (2026-12-09)
 - User found the light headers "so white"; asked for vintage, elegant, posh photos and a midnight-blue→blue theme, then "not all blue, keep beige also".
@@ -459,18 +459,18 @@ Run it inside `web/`, then delete `.next-check`.
 ## About page v2 — story chapters (2026-12-09)
 - Removed the garments ParallaxImage band (page.hero_media) and the plain "Since 1992" RichContent split.
 - `web/lib/chapters.ts` `toChapters(html)`: each <h3> starts a titled chapter, untitled <p>s before the first h3 become their own chapters; TOPICS regexes give titles ("Where it began", "Room to grow", "Built for scale", "Made for export") + figure labels; figure = year / % / big number (workforce prefers the number), else ∞. Lede = first sentence; rest clamped >360 chars with "Read the full chapter".
-- `web/components/about/Story.jsx` (client): sticky left panel (title, rolling figure, roman-numeral chapter nav with click-to-scroll via Lenis, 01/06 counter), right chapter list with progress line + dots; active chapter via IntersectionObserver. Mobile: panel collapses, figure shown inline per chapter.
-- New `.about-quote` band (ScrollWords, faint ∞, "Plan a factory visit" → /contact) after the story; copy is hard-coded in app/about/page.jsx. CSS blocks at end of globals.css ("About: …").
+- `web/components/about/Story.tsx` (client): sticky left panel (title, rolling figure, roman-numeral chapter nav with click-to-scroll via Lenis, 01/06 counter), right chapter list with progress line + dots; active chapter via IntersectionObserver. Mobile: panel collapses, figure shown inline per chapter.
+- New `.about-quote` band (ScrollWords, faint ∞, "Plan a factory visit" → /contact) after the story; copy is hard-coded in app/about/page.tsx. CSS blocks at end of globals.css ("About: …").
 - Body text still comes from Admin → Pages → About; editing it re-splits chapters automatically.
 
 ## Wordmark T fix (2026-12-09)
-- The T in the ANANTA wordmark was 3 units taller than the A/N arches (path started at y=2). Now `M88 5h13M94.5 5v35` in web/components/Logo.jsx, web/components/Footer.jsx and admin/src/Logo.jsx (admin rebuilt). Keep all three copies in sync.
+- The T in the ANANTA wordmark was 3 units taller than the A/N arches (path started at y=2). Now `M88 5h13M94.5 5v35` in web/components/Logo.tsx, web/components/Footer.tsx and admin/src/Logo.jsx (admin rebuilt). Keep all three copies in sync.
 
 ## Home hero v3 — zoom-then-change slideshow (2026-12-09)
 - Inspired by ananta-bd.com (Revolution slider: Ken Burns zoom → next photo, round thumbs on the right). Uses only the user's own campaign images.
 - Slides are 2400×1350 composites made by `server/scripts/ananta-hero-slides.mjs <outdir>` from `.data/brand-photos/`: portrait photo placed right (11% margin for the thumb column), left/right feathered into a blurred navy-tinted copy; wide ones are cover-cropped. Media 309–315 (replaced in place with `storeFile(..., {replaceId})`).
 - Settings `home.hero_slide_1..8` (grp home, media; 8 is empty) → `/api/public/home` `photos.slides` → `PhotoHero bgSlides`. Slideshow takes precedence over the single hero photo and the 4 panels (panels remain as fallback when <2 slides).
-- `web/components/home/HeroSlides.jsx`: `SlidesBg` (is-cur: clip-path curtain wipe 1.5s + beige edge line + Ken Burns 9s; is-prev: zooms out/darkens; first slide has no wipe) and `SlidesNav` (01/07 counter, round thumbs with progress ring, caption from media title minus "Ananta hero: "). One timer (max(hero.autoplay_ms, 6500)) advances photo and headline together. Thumbs hidden ≤900px.
+- `web/components/home/HeroSlides.tsx`: `SlidesBg` (is-cur: clip-path curtain wipe 1.5s + beige edge line + Ken Burns 9s; is-prev: zooms out/darkens; first slide has no wipe) and `SlidesNav` (01/07 counter, round thumbs with progress ring, caption from media title minus "Ananta hero: "). One timer (max(hero.autoplay_ms, 6500)) advances photo and headline together. Thumbs hidden ≤900px.
 - Animations freeze when the Browser pane is hidden — show the pane before judging transitions.
 
 ## Photos v5 — enhanced, unique, hero panels back (2026-12-09)
@@ -481,14 +481,14 @@ Run it inside `web/`, then delete `.next-check`.
 - Gotcha: editing server/src/seed.js restarts the API (watch mode); a page render during the restart caches fallback content — revalidate again afterwards.
 
 ## Fix: "Cannot read properties of null (reading querySelector)" (2026-12-09)
-- Cause: About `Story.jsx` read `root.current` inside its scroll/rAF handler and at effect start; React clears refs before effect cleanup, and the component returns null when the About body is empty (e.g. API restarting), so the effect hit a null ref. Now captures the element once and bails out if absent. Same hardening in `home/Timeline.jsx`. Rule: in effects, capture `const el = ref.current; if (!el) return;` and use `el` in handlers.
+- Cause: About `Story.tsx` read `root.current` inside its scroll/rAF handler and at effect start; React clears refs before effect cleanup, and the component returns null when the About body is empty (e.g. API restarting), so the effect hit a null ref. Now captures the element once and bails out if absent. Same hardening in `home/Timeline.tsx`. Rule: in effects, capture `const el = ref.current; if (!el) return;` and use `el` in handlers.
 
 ## Home hero buttons removed (2026-12-09)
-- User asked to remove "Explore our group" and the play/"Our capabilities" link from the hero. The `.ph-cta` row is gone from PhotoHero.jsx (slide `cta_label`/`cta_url` are no longer shown on the home hero).
+- User asked to remove "Explore our group" and the play/"Our capabilities" link from the hero. The `.ph-cta` row is gone from PhotoHero.tsx (slide `cta_label`/`cta_url` are no longer shown on the home hero).
 
 ## Light beige theme + category showcase (2026-12-09)
 - User: "no white anywhere, elegant beige" then "too dark, use light beige". Last block of globals.css ("Elegant beige theme") overrides root vars: ivory #f7f1e6, paper #f0e8da, porcelain #fbf7ef, mist #f3ecdf, powder #ece2d0, --white #fbf7ef; dark-section text #efe6d6. Product photos on white use mix-blend-mode: multiply over beige (.pcard-media, .rail-cloth, .dd-img, .sc-mount, .pv-face).
-- Home "What we make" showcase now = one tile per product CATEGORY (category image, href /products?category=slug, button "View range"), order SC_ORDER in web/app/page.jsx. Category images 342-349 are Unsplash photos processed by server/scripts/ananta-showcase.mjs (3:4 crop, beige multiply #faf4e9; re-runs replace in place). Sources in .data/showcase-src. Overalls/shorts keep old images. Avoid photos with readable brand labels (dropped a Madewell jeans shot).
+- Home "What we make" showcase now = one tile per product CATEGORY (category image, href /products?category=slug, button "View range"), order SC_ORDER in web/app/page.tsx. Category images 342-349 are Unsplash photos processed by server/scripts/ananta-showcase.mjs (3:4 crop, beige multiply #faf4e9; re-runs replace in place). Sources in .data/showcase-src. Overalls/shorts keep old images. Avoid photos with readable brand labels (dropped a Madewell jeans shot).
 - Collage u28 (6 editorial outfits) -> products 54-59 (denim-trucker-jacket, cotton-chore-jacket, striped-oxford-shirt, white-poplin-shirt, sherpa-collar-denim-jacket, navy-bomber-jacket), sort_order 1-6, featured. Crops c28a-f in ananta-enhance.mjs; server/scripts/ananta-collage-products.mjs creates/updates them (main 3:4 + editorial crop in gallery; re-runs replace in place). Pasted images sometimes arrive only inline: check the session images dir and ask to re-attach.
 
 ## 2FA no longer forced (2026-12-09)
@@ -497,7 +497,7 @@ Run it inside `web/`, then delete `.next-check`.
 ## Business units v2 (2026-12-10)
 - Units = the 6 the client listed (texts from ananta.com.bd/sbus.php): agl Ananta Garments Ltd., asl Ananta Sportswear Ltd. (new, id 7; shares building + figures, figures_period on agl = "Shared with Ananta Sportswear"), ajl, abm, pwpl, ananta-overseas (Bimpex, label "US marketing office"). Leather Collections (alcl, id 4) ARCHIVED, not deleted (public pages 404, refs hidden). Script: server/scripts/ananta-units-2026-12.mjs (re-runnable); backup of old rows in .data/old-business-units.json. 23 products with agl also got asl.
 - Overview HTML convention: <p> paras, then <h3>Title</h3><ul><li>..</li></ul> groups; "Label: 60,000 pcs" lists render as bars.
-- web/components/UnitExplorer.jsx (client): sticky index list + navy panel (word-reveal title, count-up figures, "More about" expander, segmented groups -> chips/bars, sister-unit jump, prev/next, #slug deep link with hashSync on /business-units). Used on /business-units only (replaced the card grid). Home keeps the original GroupCarousel (user asked); its cards link to /business-units#slug, which opens that company and smooth-scrolls to the explorer (hashchange aware). Styles: "Business unit explorer" block at end of globals.css (.ux-*).
+- web/components/UnitExplorer.tsx (client): sticky index list + navy panel (word-reveal title, count-up figures, "More about" expander, segmented groups -> chips/bars, sister-unit jump, prev/next, #slug deep link with hashSync on /business-units). Used on /business-units only (replaced the card grid). Home keeps the original GroupCarousel (user asked); its cards link to /business-units#slug, which opens that company and smooth-scrolls to the explorer (hashchange aware). Styles: "Business unit explorer" block at end of globals.css (.ux-*).
 
 ## Company pages removed (2026-12-10)
 - User: delete the "Company page" button and the company pages. web/app/business-units/[slug] deleted; next.config.mjs redirects /business-units/:slug -> /business-units#:slug (308). Unit links everywhere (UnitCard, product "Made by", news, search, admin previewPath) use /business-units#slug; units dropped from API sitemap list.
@@ -505,14 +505,14 @@ Run it inside `web/`, then delete `.next-check`.
 ## Denim & woven range from client photos (2026-12-10)
 - Source photos `.data/brand-photos/p31..p40.webp` (client-supplied, navy + beige studio sets). Script `server/scripts/ananta-range-2026-12.mjs` (`preview <out.jpg>` contact sheet, `apply` from `server/` with `node --env-file=.env`). Re-runnable: media replaced in place (`ananta-range-*`, `ananta-range-cat-*`).
 - 20 products, sort 1–20, names from the old ananta.com.bd catalogue (Girls Pinny, Tanem, Western Shirt, Menz Cargo Shorts, Kotshop-2 Mid, Burmuda Cargo Shorts, Skiny Jean, Franklin Trouser, Victoria Twill) plus Bootcut/Baggy/Wide-leg/Straight jeans etc. Collage products (54–59) follow at sort 21+.
-- Category images (denim, unlined-jackets, trousers, formal-trousers, schoolwear, sweaters-and-knitwear, shirts, overalls, shorts) now from these photos; leather keeps its showcase photo. Category pages use the category image in the PageHero (`photo={active.media}` in `web/app/products/page.jsx`).
+- Category images (denim, unlined-jackets, trousers, formal-trousers, schoolwear, sweaters-and-knitwear, shirts, overalls, shorts) now from these photos; leather keeps its showcase photo. Category pages use the category image in the PageHero (`photo={active.media}` in `web/app/products/page.tsx`).
 - Archived the 10 remaining stock (unsplash) apparel products: girls-shorts(-2,-3), ellen-shorts, korbit, menz-shorts, peron-cargo-shorts, pinny, girls-skirt, buterfly-jeans. No live content references non-leather unsplash media any more.
 
 ## Four categories, leather removed (2026-12-10)
 - Script `server/scripts/ananta-categories-2026-12.mjs` (re-runnable, from `server/` with `node --env-file=.env`). Categories now: Denim pants (id 8, slug denim-pants), Woven (id 1, woven), Bootcut (id 9, bootcut, own image from p33), Overalls (id 4). Others archived (shirts, unlined-jackets, shorts, schoolwear, sweaters-and-knitwear, leather).
 - Product mapping: jeans → Denim pants; bootcut-jeans also → Bootcut (only 1 product); girls-pinny + tanem → Overalls; everything else live → Woven.
 - Leather: 34 leather products, the leather category, footer "Leather goods" link, the "Into leather" milestone and the Ananta Leather Collections office are archived; /ananta_leather.php redirects to /products. Wording "woven apparel & leather goods" swapped to "denim & woven apparel" in settings, slider, about meta, header nav, products page, clients, enquiry form, Header fallback and seed.js defaults.
-- Old `?category=` slugs map to the new ones via LEGACY in `web/app/products/page.jsx`. Home showcase SC_ORDER = denim-pants, woven, bootcut, overalls.
+- Old `?category=` slugs map to the new ones via LEGACY in `web/app/products/page.tsx`. Home showcase SC_ORDER = denim-pants, woven, bootcut, overalls.
 - Left on purpose: third-party mentions of leather (Bangladesh-at-a-glance export list, a news article about an award), unused labels in UnitCard/capabilities/modules.js, and seed.js still imports old-site leather products on a fresh empty DB.
 
 ## Denim-only decorative photos (2026-12-10)
@@ -528,12 +528,12 @@ Run it inside `web/`, then delete `.next-check`.
 - New sources: .data/brand-photos p47 (4-panel collage: building | yarn cones | folded denim+twill | rail of woven shirts + denim jacket; panel x-bounds ~0-465, 468-940, 942-1414, 1416-1881) and p48 (woman in denim walking a sewing floor). p46 = the existing home cta image (#326), p45 was a screenshot strip; neither reused.
 - Home now uses a different source in every slot: hero panels 316 p31, 324 p40, 317 p37 woman sitting, 318 p48 factory woman (user wants PEOPLE in the hero panels, rejected garment close-ups), 320 p35, 319 p36, 325 p38 (+ 321/322/323 unchanged); showcase cats denim #382 = p47 folded denim, woven #384 = p51 (user-supplied woven chinos photo, man khaki + woman navy wide-leg), bootcut p33, overalls p32; capabilities band 328 = p34 full; cta 326; sustain b16c.
 - Products header 331 = p47 panels 3-4. All in `ananta-denim-photos-2026-12.mjs` (#384 included). The CATEGORIES part of ananta-range-2026-12.mjs is superseded (old slugs) — do not re-run its apply.
-- Showcase (`web/components/home/Showcase.jsx`): with <= 4 items it uses SPOTS_4 (one row) / SPOTS_M4 (2x2) and `.sc-stage.compact` (height clamp(330px,42vh,430px), 118vw on phones); other cards fade to .07 while one is open. Added after the user complained about the empty second row.
+- Showcase (`web/components/home/Showcase.tsx`): with <= 4 items it uses SPOTS_4 (one row) / SPOTS_M4 (2x2) and `.sc-stage.compact` (height clamp(330px,42vh,430px), 118vw on phones); other cards fade to .07 while one is open. Added after the user complained about the empty second row.
 - Showcase card tags show category names; the line under the cards reads only "Denim / Woven" (user marked it).
 
 ## Denim and woven are FABRIC families (Dec 2026)
 User: denim covers shirts AND pants, woven covers shirts AND pants; never file denim shirts/jackets under Woven.
-- ONLY TWO categories: Denim (8, slug `denim`) and Woven (1). Bootcut (9) and Overalls (4) archived on user request; old `denim-pants`/`bootcut`/`overalls` links map to Denim (products/page.jsx LEGACY). Home showcase shows 2 cards (SPOTS_2 / SPOTS_M2, `.sc-stage.two`). Do NOT re-run ananta-categories-2026-12.mjs (would restore 4 categories). Top-menu Products -> /products lists all products (All tab).
+- ONLY TWO categories: Denim (8, slug `denim`) and Woven (1). Bootcut (9) and Overalls (4) archived on user request; old `denim-pants`/`bootcut`/`overalls` links map to Denim (products/page.tsx LEGACY). Home showcase shows 2 cards (SPOTS_2 / SPOTS_M2, `.sc-stage.two`). Do NOT re-run ananta-categories-2026-12.mjs (would restore 4 categories). Top-menu Products -> /products lists all products (All tab).
 - Every product's `product_type` is "<Fabric> <garment>" (Denim pant, Denim shirt, Denim jacket, Denim shorts, Denim dress, Denim overall, Woven pant/shirt/jacket/shorts). Product cards, the product page eyebrow and the products rail show `product_type` first.
 - Script: `server/scripts/ananta-fabric-labels-2026-12.mjs` (re-runnable). New products must get a fabric+garment product_type.
 - Photo p51 (`.data/brand-photos/p51.jpg`) = user's woven chinos photo (models + 3 close-ups + folded stack).
@@ -545,4 +545,8 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Converted so far: `web/lib/api.ts`, `lib/palette.ts`, `lib/chapters.ts`, plus `lib/types.ts` (Site, MenuItem, Media, RefItem, Entry, Product, ListResult shapes from the public API). `getList<T>()` / `getItem<T>()` / `api<T>()` are generic.
 - Check with `npx tsc --noEmit -p .` in `web/`. `web/next-env.d.ts` is generated by Next and git-ignored.
 - After renaming a .js file to .ts, the running `next dev` keeps the old path and every page 500s ("Failed to read source code … .js"): restart the web dev server. Its node process (start-server.js) can outlive TaskStop, so free port 35001 first.
-- Next steps: components and pages (`.jsx` → `.tsx`), then admin (Vite), then server (needs `tsx` or a build step).
+- Step 2 (same day): every file in `web/app`, `web/components` and `web/middleware` is now .ts/.tsx; `tsc --noEmit` and `next build` pass with 0 errors. Each component has an exported props interface (e.g. `PageHeroProps`, `Crumb`, `RailItem`, `ShowcaseItem`, `HeroStat`, `NavItem`, `StageScene`).
+- Shared types: `lib/types.ts` adds `PageProps<P>` (params/searchParams are promises; `searchParams` values are `string | undefined`), `Query`, and `ItemResult<T>` (getItem returns `{ item, related }`, `related.more` for news/products). `Site.heroes` is a map of page -> Media. `Product.gallery` is `Media[]`.
+- `web/types/global.d.ts` lets inline styles use CSS custom properties (`style={{ '--tint': x }}`). `window.__lenis` is declared once, in `components/SmoothScroll.tsx`; do not declare it again.
+- Production build check without touching the running dev server: `NEXT_DIST_DIR=.next-check npx next build` in `web/`. Next then rewrites `tsconfig.json` (adds `.next-check/types`) and `next-env.d.ts` (points at `.next-check`): restore both afterwards (`git checkout -- web/tsconfig.json`, and set the reference back to `./.next/types/routes.d.ts`).
+- Still JavaScript: admin (Vite, `admin/src/*.jsx`) and the server (Express, `server/src`, needs `tsx` or a build step).
