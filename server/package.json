@@ -1,0 +1,34 @@
+{
+  "name": "@ananta/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ananta Companies CMS API + admin panel host (port 3500)",
+  "scripts": {
+    "dev": "node --watch-path=src src/index.js",
+    "start": "cross-env NODE_ENV=production node src/index.js",
+    "migrate": "node src/migrate.js",
+    "seed": "node src/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-rate-limit": "^7.5.0",
+    "file-type": "^20.4.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.0",
+    "nodemailer": "^6.10.0",
+    "otplib": "^12.0.1",
+    "pg": "^8.13.3",
+    "qrcode": "^1.5.4",
+    "sanitize-html": "^2.14.0",
+    "sharp": "^0.34.1"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3"
+  }
+}

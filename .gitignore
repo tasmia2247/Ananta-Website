@@ -1,0 +1,10 @@
+node_modules/
+.data/
+server/uploads/
+server/.env
+web/.env.local
+web/.next/
+admin/dist/
+backups/
+*.log
+web/.next-check/

@@ -1,0 +1,26 @@
+{
+  "name": "ananta-companies-platform",
+  "private": true,
+  "description": "Ananta Companies website (35001), admin panel + API (3500) and PostgreSQL (35002)",
+  "workspaces": [
+    "server",
+    "admin",
+    "web"
+  ],
+  "scripts": {
+    "db:start": "node scripts/db.mjs start",
+    "db:stop": "node scripts/db.mjs stop",
+    "db:status": "node scripts/db.mjs status",
+    "db:backup": "node scripts/backup.mjs",
+    "db:migrate": "npm run migrate -w server",
+    "db:seed": "npm run seed -w server",
+    "dev:admin": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "dev": "concurrently -k -n db,admin,web -c gray,blue,magenta \"node scripts/db.mjs start --keep\" \"npm run dev -w server\" \"npm run dev -w web\"",
+    "build": "npm run build -w admin && npm run build -w web",
+    "start": "concurrently -k -n admin,web -c blue,magenta \"npm run start -w server\" \"npm run start -w web\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
