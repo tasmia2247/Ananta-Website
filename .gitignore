@@ -8,3 +8,5 @@ admin/dist/
 backups/
 *.log
 web/.next-check/
+web/next-env.d.ts
+*.tsbuildinfo
