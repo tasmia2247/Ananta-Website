@@ -1,20 +1,77 @@
 // Public, read-only API consumed by the website (port 35001).
 // Only published content inside its publication window is ever returned.
 import { Router } from 'express';
+import type { Request, Response } from 'express';
 import multer from 'multer';
 import jwt from 'jsonwebtoken';
 import path from 'node:path';
 import { createReadStream, existsSync } from 'node:fs';
 import rateLimit from 'express-rate-limit';
-import { config } from '../config.js';
-import { ident, many, one, q } from '../db.js';
-import { MODULE_MAP } from '../modules.js';
-import { publicSettings, getSetting } from '../settings.js';
-import { validateEnquiry, ValidationError } from '../validate.js';
-import { hashIp, ipOf } from '../security.js';
-import { storeFile } from './media.js';
-import { sendMail } from '../notify.js';
-import { audit } from '../audit.js';
+import { config } from '../config.ts';
+import { ident, many, one, q } from '../db.ts';
+import { MODULE_MAP } from '../modules.ts';
+import { publicSettings, getSetting } from '../settings.ts';
+import { validateEnquiry, ValidationError } from '../validate.ts';
+import { hashIp, ipOf } from '../security.ts';
+import { storeFile } from './media.ts';
+import { sendMail } from '../notify.ts';
+import { audit } from '../audit.ts';
+import type { ModuleDef, Row } from '../types.ts';
+
+/** A media asset as the website sees it. */
+export interface MediaOut {
+  id: number;
+  url: string;
+  kind: string;
+  mime: string;
+  width: number | null;
+  height: number | null;
+  alt: string;
+  caption: string | null;
+  variants: Record<string, string>;
+  palette: unknown;
+  /** Home hero panels: further photos the panel zooms into. */
+  more?: MediaOut[];
+}
+
+interface NavNode {
+  id: number | string;
+  label: string;
+  url: string;
+  description: string | null;
+  newTab?: boolean;
+  media?: MediaOut | null;
+  children: NavNode[];
+}
+
+interface ListOptions {
+  where?: string;
+  params?: unknown[];
+  order?: string;
+  limit?: number;
+  offset?: number;
+}
+
+/** Claims of a signed draft-preview token. */
+interface PreviewClaims {
+  pv: unknown;
+  module: string;
+  id: number;
+}
+
+interface HomePhotos {
+  panels?: MediaOut[];
+  slides?: MediaOut[];
+  [slot: string]: MediaOut | MediaOut[] | null | undefined;
+}
+
+interface SearchResult {
+  type: string;
+  title: string;
+  summary: string;
+  url: string;
+  rank: number;
+}
 
 export const publicRouter = Router();
 
@@ -23,7 +80,7 @@ const PUBLIC_MODULES = new Set(['sliders', 'statistics', 'pages', 'milestones', 
   'news_categories', 'news_articles', 'videos', 'download_documents', 'vacancies']);
 const HIDDEN = new Set(['created_by', 'updated_by', 'published_by', 'owner', 'review_date', 'approval_note', 'approval_reference', 'logo_use_approved', 'download_count', 'legacy_url']);
 
-export async function visibleSql(mod) {
+export async function visibleSql(mod: ModuleDef): Promise<string> {
   const w = [`t.status = 'published'`];
   if (mod.publishWindow?.start) w.push(`(t.${ident(mod.publishWindow.start)} IS NULL OR t.${ident(mod.publishWindow.start)} <= now())`);
   if (mod.publishWindow?.end) w.push(`(t.${ident(mod.publishWindow.end)} IS NULL OR t.${ident(mod.publishWindow.end)} >= now())`);
@@ -36,25 +93,25 @@ export async function visibleSql(mod) {
   return w.join(' AND ');
 }
 
-const mediaOut = (m) => (m ? {
+const mediaOut = (m: Row | null | undefined): MediaOut | null => (m ? {
   id: m.id, url: m.path, kind: m.kind, mime: m.mime, width: m.width, height: m.height,
   alt: m.alt_text || m.title || '', caption: m.caption, variants: m.variants || {}, palette: m.palette || null,
 } : null);
 
 /** Expand media/document/ref ids into objects; strip internal columns. */
-export async function hydrate(mod, rows) {
+export async function hydrate(mod: ModuleDef, rows: Row[]): Promise<Row[]> {
   if (!rows.length) return rows;
-  const mediaIds = new Set(); const docIds = new Set(); const refIds = {};
+  const mediaIds = new Set<number>(); const docIds = new Set<number>(); const refIds: Record<string, Set<number>> = {};
   for (const r of rows) {
     for (const f of mod.fields) {
       const v = r[f.name];
       if (v == null) continue;
       if (f.type === 'media') mediaIds.add(v);
-      if (f.type === 'media_multi') v.forEach((x) => mediaIds.add(x));
+      if (f.type === 'media_multi') v.forEach((x: number) => mediaIds.add(x));
       if (f.type === 'document') docIds.add(v);
-      if (f.type === 'ref') (refIds[f.ref] ||= new Set()).add(v);
-      if (f.type === 'refs') v.forEach((x) => (refIds[f.ref] ||= new Set()).add(x));
-      if (f.type === 'blocks') (v || []).forEach((b) => b.media_id && mediaIds.add(b.media_id));
+      if (f.type === 'ref') (refIds[f.ref!] ||= new Set()).add(v);
+      if (f.type === 'refs') v.forEach((x: number) => (refIds[f.ref!] ||= new Set()).add(x));
+      if (f.type === 'blocks') (v || []).forEach((b: Row) => b.media_id && mediaIds.add(b.media_id));
     }
   }
   const docs = docIds.size ? await many(`SELECT t.id, t.title, t.version, t.language, t.media_id, m.size, m.mime FROM download_documents t JOIN media_assets m ON m.id=t.media_id
@@ -62,7 +119,7 @@ export async function hydrate(mod, rows) {
   const media = mediaIds.size ? await many(`SELECT * FROM media_assets WHERE id = ANY($1) AND NOT is_private AND status <> 'archived'`, [[...mediaIds]]) : [];
   const mm = new Map(media.map((m) => [m.id, mediaOut(m)]));
   const dm = new Map(docs.map((d) => [d.id, { id: d.id, title: d.title, version: d.version, language: d.language, size: d.size, mime: d.mime, url: `/api/public/download/${d.id}` }]));
-  const rm = {};
+  const rm: Record<string, Map<number, Row>> = {};
   for (const [key, ids] of Object.entries(refIds)) {
     const rmod = MODULE_MAP[key];
     const hasSlug = rmod.fields.some((f) => f.name === 'slug');
@@ -70,17 +127,17 @@ export async function hydrate(mod, rows) {
     rm[key] = new Map(rr.map((x) => [x.id, x]));
   }
   return rows.map((r) => {
-    const o = {};
+    const o: Row = {};
     for (const [k, v] of Object.entries(r)) if (!HIDDEN.has(k)) o[k] = v;
     for (const f of mod.fields) {
       const v = r[f.name];
       const base = f.name.replace(/_ids?$/, '');
       if (f.type === 'media') o[base === f.name ? `${f.name}_media` : base] = v ? mm.get(v) || null : null;
-      if (f.type === 'media_multi') o[f.name] = (v || []).map((x) => mm.get(x)).filter(Boolean);
+      if (f.type === 'media_multi') o[f.name] = (v || []).map((x: number) => mm.get(x)).filter(Boolean);
       if (f.type === 'document') o[base] = v ? dm.get(v) || null : null;
-      if (f.type === 'ref') o[base] = v ? rm[f.ref]?.get(v) || null : null;
-      if (f.type === 'refs') o[`${base}_items`] = (v || []).map((x) => rm[f.ref]?.get(x)).filter(Boolean);
-      if (f.type === 'blocks') o[f.name] = (v || []).map((b) => (b.media_id ? { ...b, media: mm.get(b.media_id) || null } : b));
+      if (f.type === 'ref') o[base] = v ? rm[f.ref!]?.get(v) || null : null;
+      if (f.type === 'refs') o[`${base}_items`] = (v || []).map((x: number) => rm[f.ref!]?.get(x)).filter(Boolean);
+      if (f.type === 'blocks') o[f.name] = (v || []).map((b: Row) => (b.media_id ? { ...b, media: mm.get(b.media_id) || null } : b));
     }
     // A buyer's logo is only ever shown once its use has been explicitly approved.
     if (mod.key === 'buyers' && !r.logo_use_approved) { o.logo = null; o.display_mode = 'text'; }
@@ -88,34 +145,34 @@ export async function hydrate(mod, rows) {
   });
 }
 
-async function listPublic(key, { where = '', params = [], order, limit = 200, offset = 0 } = {}) {
+async function listPublic(key: string, { where = '', params = [], order, limit = 200, offset = 0 }: ListOptions = {}): Promise<Row[]> {
   const mod = MODULE_MAP[key];
   const ord = order || (mod.sortable ? 't.sort_order, t.id' : mod.publishDate ? `t.${ident(mod.publishDate)} DESC` : 't.updated_at DESC');
   const rows = await many(`SELECT t.* FROM ${ident(mod.table)} t WHERE ${await visibleSql(mod)} ${where ? `AND ${where}` : ''} ORDER BY ${ord} LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
   return hydrate(mod, rows);
 }
 
-function previewClaims(token) {
+function previewClaims(token: unknown): PreviewClaims | null {
   if (!token) return null;
-  try { const c = jwt.verify(String(token), config.jwtSecret); return c.pv ? c : null; } catch { return null; }
+  try { const c = jwt.verify(String(token), config.jwtSecret) as PreviewClaims; return c.pv ? c : null; } catch { return null; }
 }
 
-function navTree(items) {
-  const byParent = new Map();
+function navTree(items: Row[]): NavNode[] {
+  const byParent = new Map<number, Row[]>();
   items.forEach((i) => { const k = i.parent_id || 0; byParent.set(k, [...(byParent.get(k) || []), i]); });
-  const build = (pid) => (byParent.get(pid) || []).map((i) => ({ id: i.id, label: i.label, url: i.url, description: i.description, newTab: i.new_tab, children: build(i.id) }));
+  const build = (pid: number): NavNode[] => (byParent.get(pid) || []).map((i) => ({ id: i.id, label: i.label, url: i.url, description: i.description, newTab: i.new_tab, children: build(i.id) }));
   return build(0);
 }
 
 // ── Site shell: settings, navigation, offices ─────────────────────────────
-publicRouter.get('/site', async (req, res) => {
+publicRouter.get('/site', async (req: Request, res: Response) => {
   const [settings, nav, offices, legal] = await Promise.all([
     publicSettings(),
     many(`SELECT * FROM navigation_items t WHERE status='published' ORDER BY sort_order, id`),
     listPublic('office_locations'),
     many(`SELECT title, slug FROM pages t WHERE status='published' AND page_type='legal' ORDER BY sort_order, title`),
   ]);
-  const menus = {};
+  const menus: Record<string, NavNode[]> = {};
   for (const m of [...new Set(nav.map((n) => n.menu))]) menus[m] = navTree(nav.filter((n) => n.menu === m));
   // The header's Products item gets a dropdown of the published product categories (managed in Admin → Products → Categories).
   const cats = await listPublic('product_categories');
@@ -129,7 +186,7 @@ publicRouter.get('/site', async (req, res) => {
     settings['site.logo'] = mediaOut(m);
   }
   // Inner-page header photos (Admin → Settings → Page headers)
-  const heroes = {};
+  const heroes: Record<string, MediaOut | null> = {};
   for (const [k, v] of Object.entries(settings)) {
     if (!k.startsWith('pagehero.') || !Number(v)) continue;
     const m = await one('SELECT * FROM media_assets WHERE id=$1 AND NOT is_private', [Number(v)]);
@@ -139,7 +196,7 @@ publicRouter.get('/site', async (req, res) => {
 });
 
 // ── Home page bundle ──────────────────────────────────────────────────────
-publicRouter.get('/home', async (req, res) => {
+publicRouter.get('/home', async (req: Request, res: Response) => {
   const pv = previewClaims(req.query.preview);
   const [slides, stats, units, categories, services, buyers, certs, awards, news, docs, initiatives, milestones, facilities, settings] = await Promise.all([
     listPublic('sliders'),
@@ -158,7 +215,7 @@ publicRouter.get('/home', async (req, res) => {
     publicSettings(),
   ]);
   // Photo slots chosen in Settings → Home (media ids) resolved to media objects.
-  const photos = {};
+  const photos: HomePhotos = {};
   for (const k of ['hero', 'capabilities', 'sustain', 'cta']) {
     const id = Number(settings[`home.${k}_image`]);
     if (id) photos[k] = mediaOut(await one('SELECT * FROM media_assets WHERE id=$1 AND NOT is_private', [id]));
@@ -197,12 +254,12 @@ publicRouter.get('/home', async (req, res) => {
 });
 
 // ── Generic list ──────────────────────────────────────────────────────────
-publicRouter.get('/list/:module', async (req, res) => {
+publicRouter.get('/list/:module', async (req: Request<{ module: string }>, res: Response) => {
   const key = req.params.module;
   if (!PUBLIC_MODULES.has(key)) return res.status(404).json({ error: 'Not found.' });
   const mod = MODULE_MAP[key];
-  const where = []; const params = [];
-  const p = (v) => { params.push(v); return `$${params.length}`; };
+  const where: string[] = []; const params: unknown[] = [];
+  const p = (v: unknown) => { params.push(v); return `$${params.length}`; };
   for (const f of mod.fields) {
     const v = req.query[f.name];
     if (v === undefined || v === '' || !['ref', 'refs', 'select', 'bool', 'int', 'string'].includes(f.type)) continue;
@@ -218,11 +275,11 @@ publicRouter.get('/list/:module', async (req, res) => {
     listPublic(key, { where: w, params, limit, offset: (page - 1) * limit }),
     one(`SELECT count(*)::int n FROM ${ident(mod.table)} t WHERE ${await visibleSql(mod)} ${w ? `AND ${w}` : ''}`, params),
   ]);
-  res.json({ items, total: total.n, page, limit });
+  res.json({ items, total: total!.n, page, limit });
 });
 
 // ── Single item by slug or id (with draft preview) ────────────────────────
-publicRouter.get('/item/:module/:key', async (req, res) => {
+publicRouter.get('/item/:module/:key', async (req: Request<{ module: string; key: string }>, res: Response) => {
   const key = req.params.module;
   if (!PUBLIC_MODULES.has(key)) return res.status(404).json({ error: 'Not found.' });
   const mod = MODULE_MAP[key];
@@ -236,7 +293,7 @@ publicRouter.get('/item/:module/:key', async (req, res) => {
   if (!row) row = await one(`SELECT t.* FROM ${ident(mod.table)} t WHERE ${col} = $1 AND ${await visibleSql(mod)}`, [val]);
   if (!row) return res.status(404).json({ error: 'Not found.' });
   const [item] = await hydrate(mod, [row]);
-  const related = {};
+  const related: Record<string, Row[]> = {};
   if (key === 'business_units') {
     const id = row.id;
     Object.assign(related, {
@@ -263,10 +320,10 @@ publicRouter.get('/item/:module/:key', async (req, res) => {
 });
 
 // ── Search ────────────────────────────────────────────────────────────────
-publicRouter.get('/search', async (req, res) => {
+publicRouter.get('/search', async (req: Request, res: Response) => {
   const term = String(req.query.q || '').trim().slice(0, 80);
   if (term.length < 2) return res.json({ results: [] });
-  const groups = [
+  const groups: [string, string, string, (r: Row) => string][] = [
     ['pages', 'title', 'summary', (r) => `/${r.slug}`],
     ['business_units', 'name', 'tagline', (r) => `/business-units#${r.slug}`],
     ['products', 'name', 'summary', (r) => `/products/${r.slug}`],
@@ -274,7 +331,7 @@ publicRouter.get('/search', async (req, res) => {
     ['news_articles', 'title', 'summary', (r) => `/news/${r.slug}`],
     ['initiatives', 'title', 'summary', () => '/sustainability'],
   ];
-  const results = [];
+  const results: SearchResult[] = [];
   for (const [key, title, sub, url] of groups) {
     const mod = MODULE_MAP[key];
     const cols = mod.fields.filter((f) => f.searchable).map((f) => `coalesce(t.${ident(f.name)}::text,'')`).join(" || ' ' || ");
@@ -286,12 +343,12 @@ publicRouter.get('/search', async (req, res) => {
   res.json({ results: results.sort((a, b) => b.rank - a.rank) });
 });
 
-publicRouter.get('/redirects', async (req, res) => {
+publicRouter.get('/redirects', async (req: Request, res: Response) => {
   res.json(await many(`SELECT from_path, to_path, status_code FROM redirects WHERE status='published'`));
 });
 
-publicRouter.get('/sitemap', async (req, res) => {
-  const pick = async (key, prefix) => (await many(`SELECT t.slug, t.updated_at FROM ${ident(MODULE_MAP[key].table)} t WHERE ${await visibleSql(MODULE_MAP[key])}`)).map((r) => ({ path: `${prefix}${r.slug}`, updated: r.updated_at }));
+publicRouter.get('/sitemap', async (req: Request, res: Response) => {
+  const pick = async (key: string, prefix: string) => (await many(`SELECT t.slug, t.updated_at FROM ${ident(MODULE_MAP[key].table)} t WHERE ${await visibleSql(MODULE_MAP[key])}`)).map((r) => ({ path: `${prefix}${r.slug}`, updated: r.updated_at }));
   res.json([
     ...(await pick('pages', '/')), ...(await pick('products', '/products/')),
     ...(await pick('news_articles', '/news/')), ...(await pick('vacancies', '/careers/')),
@@ -299,7 +356,7 @@ publicRouter.get('/sitemap', async (req, res) => {
 });
 
 // ── Downloads (counted) ───────────────────────────────────────────────────
-publicRouter.get('/download/:id', async (req, res) => {
+publicRouter.get('/download/:id', async (req: Request, res: Response) => {
   const mod = MODULE_MAP.download_documents;
   const d = await one(`SELECT t.*, m.path, m.mime, m.original_name, m.is_private FROM download_documents t JOIN media_assets m ON m.id = t.media_id
     WHERE t.id = $1 AND ${await visibleSql(mod)}`, [Number(req.params.id)]);
@@ -320,7 +377,7 @@ const enquiryLimiter = rateLimit({ windowMs: 10 * 60_000, limit: 6, standardHead
 const cvUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 const TYPES = ['buyer', 'investor', 'supplier', 'career', 'general'];
 
-publicRouter.post('/enquiries', enquiryLimiter, cvUpload.single('cv'), async (req, res) => {
+publicRouter.post('/enquiries', enquiryLimiter, cvUpload.single('cv'), async (req: Request, res: Response) => {
   const b = req.body || {};
   const type = TYPES.includes(b.type) ? b.type : 'general';
   // Spam protection: honeypot field + minimum fill time
@@ -342,13 +399,13 @@ publicRouter.post('/enquiries', enquiryLimiter, cvUpload.single('cv'), async (re
       const m = await storeFile(req.file.buffer, req.file.originalname, { isPrivate: true, category: 'cv', title: `CV – ${data.name}` });
       if (m.kind !== 'document') return res.status(422).json({ error: 'CV must be a PDF or DOCX document.' });
       cvId = m.id;
-    } catch (e) { return res.status(422).json({ error: e.message, errors: { cv: e.message } }); }
+    } catch (e) { return res.status(422).json({ error: (e as Error).message, errors: { cv: (e as Error).message } }); }
   }
-  const row = await one(`INSERT INTO enquiries (type, name, company, country, email, phone, subject, product_interest, estimated_requirement, material_category, position, vacancy_id, message, cv_media_id, consent, status, source_page, ip, user_agent)
+  const row = (await one(`INSERT INTO enquiries (type, name, company, country, email, phone, subject, product_interest, estimated_requirement, material_category, position, vacancy_id, message, cv_media_id, consent, status, source_page, ip, user_agent)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) RETURNING id`,
   [type, data.name, data.company || null, data.country || null, data.email, data.phone, data.subject || null, data.product_interest || null,
     data.estimated_requirement || null, data.material_category || null, data.position || null, data.vacancy_id || null, data.message, cvId,
-    data.consent, spammy ? 'spam' : 'new', String(b.source || '').slice(0, 300), ipOf(req), req.get('user-agent')?.slice(0, 300)]);
+    data.consent, spammy ? 'spam' : 'new', String(b.source || '').slice(0, 300), ipOf(req), req.get('user-agent')?.slice(0, 300)]))!;
   await audit(req, 'enquiry_received', 'enquiries', row.id, { summary: `${type} enquiry${spammy ? ' (flagged spam)' : ''}`, user: { id: null, email: 'public' } });
 
   // Notifications never block or lose the stored enquiry.
@@ -356,7 +413,7 @@ publicRouter.post('/enquiries', enquiryLimiter, cvUpload.single('cv'), async (re
     (async () => {
       const internal = (await getSetting(`forms.notify_${type}`)) || (await getSetting('forms.notify_email'));
       const ack = await getSetting('forms.ack_enabled');
-      const results = [];
+      const results: Awaited<ReturnType<typeof sendMail>>[] = [];
       if (internal) results.push(await sendMail({ to: internal, subject: `[Website] New ${type} enquiry #${row.id}: ${data.subject || data.name}`, text: `A new ${type} enquiry was received.\n\nFrom: ${data.name} <${data.email}>\nCompany: ${data.company || '-'}\n\nOpen it in the admin panel: ${config.adminUrl}/enquiries/${row.id}`, related: `enquiry:${row.id}` }));
       if (ack) results.push(await sendMail({ to: data.email, subject: 'We received your message – Ananta Companies', text: `Dear ${data.name},\n\nThank you for contacting Ananta Companies. Your ${type} enquiry (reference #${row.id}) has been received and our team will respond soon.\n\nAnanta Companies\nhttps://www.ananta.com.bd`, related: `enquiry:${row.id}` }));
       const status = results.every((r) => r.sent) && results.length ? 'sent' : results.some((r) => r.error) ? 'failed' : 'queued';

@@ -2,7 +2,7 @@
 // The "Denim pants" category becomes "Denim" (every denim garment), "Woven" keeps only non-denim
 // woven garments, and every product gets a "<fabric> <garment>" label (Denim shirt, Woven pant ...)
 // shown on its card. Re-runnable. Run from server/:  node --env-file=.env scripts/ananta-fabric-labels-2026-12.mjs
-const { q, many, pool } = await import('../src/db.js');
+const { q, many, pool } = await import('../src/db.ts');
 
 const DENIM = 8, WOVEN = 1, BOOTCUT = 9, OVERALLS = 4;
 

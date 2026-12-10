@@ -3,8 +3,8 @@
 // Everything removed is archived (not deleted), so it can be restored from the admin.
 import { render } from './ananta-range-2026-12.mjs';
 
-const { storeFile } = await import('../src/routes/media.js');
-const { q, one, many, pool } = await import('../src/db.js');
+const { storeFile } = await import('../src/routes/media.ts');
+const { q, one, many, pool } = await import('../src/db.ts');
 
 const CATS = [
   { id: 8, name: 'Denim pants', slug: 'denim-pants', group: 'denim', sort: 10,

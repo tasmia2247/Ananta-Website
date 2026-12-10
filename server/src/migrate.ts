@@ -1,10 +1,11 @@
 // Creates / evolves the schema from the module registry. Idempotent: safe to re-run.
 // Runs as the schema owner; the application itself connects as a DML-only role.
 import pg from 'pg';
-import { config } from './config.js';
-import { MODULES } from './modules.js';
+import { config } from './config.ts';
+import { MODULES } from './modules.ts';
+import type { FieldDef } from './types.ts';
 
-const colType = (f) => {
+const colType = (f: FieldDef): string => {
   switch (f.type) {
     case 'string': case 'slug': case 'phone': case 'email':
       return `varchar(${f.max || 255})`;
@@ -23,7 +24,7 @@ const colType = (f) => {
   }
 };
 
-const colDefault = (f) => {
+const colDefault = (f: FieldDef): string => {
   if (f.type === 'refs' || f.type === 'media_multi') return " DEFAULT '{}'";
   if (f.type === 'keyvalue' || f.type === 'blocks' || f.type === 'json') return " DEFAULT '[]'::jsonb";
   if (f.default === undefined) return '';
@@ -217,7 +218,7 @@ const GOVERNANCE = `
 async function main() {
   const client = new pg.Client({ connectionString: config.migrateDatabaseUrl });
   await client.connect();
-  const run = (sql) => client.query(sql);
+  const run = (sql: string) => client.query(sql);
   try {
     await run('CREATE SCHEMA IF NOT EXISTS app');
     await run('SET search_path = app');

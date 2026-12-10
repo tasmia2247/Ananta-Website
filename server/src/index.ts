@@ -1,18 +1,19 @@
 // Ananta Companies — API + admin panel host on port 3500.
 import express from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
-import { config } from './config.js';
-import { pool } from './db.js';
-import { authRouter, requireAuth, csrfGuard } from './routes/auth.js';
-import { crudRouter } from './crud.js';
-import { mediaRouter } from './routes/media.js';
-import { systemRouter } from './routes/system.js';
-import { publicRouter } from './routes/public.js';
+import { config } from './config.ts';
+import { pool } from './db.ts';
+import { authRouter, requireAuth, csrfGuard } from './routes/auth.ts';
+import { crudRouter } from './crud.ts';
+import { mediaRouter } from './routes/media.ts';
+import { systemRouter } from './routes/system.ts';
+import { publicRouter } from './routes/public.ts';
 
 const app = express();
 app.disable('x-powered-by');
@@ -57,7 +58,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found.' }));
 // ── Errors ─────────────────────────────────────────────────────────────────
 const logDir = path.join(config.uploadDir, '..', 'logs');
 fs.mkdirSync(logDir, { recursive: true });
-app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
+app.use((err: Error & { status?: number; code?: string }, req: Request, res: Response, next: NextFunction) => { // eslint-disable-line no-unused-vars
   const status = err.status || (err.code === 'LIMIT_FILE_SIZE' ? 413 : 500);
   if (status >= 500) {
     const line = `${new Date().toISOString()} ${req.method} ${req.originalUrl} ${err.stack || err}\n`;

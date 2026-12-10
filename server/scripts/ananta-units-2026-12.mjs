@@ -3,7 +3,7 @@
 // - archives Ananta Leather Collections (reversible: set status back to published)
 // - overview HTML: <p> paragraphs, then <h3>Group</h3><ul><li>…</li></ul> lists the explorer turns into chips / bars
 // Safe to re-run.
-import { q, one, pool } from '../src/db.js';
+import { q, one, pool } from '../src/db.ts';
 
 const ul = (title, items) => `<h3>${title}</h3><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
 

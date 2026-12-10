@@ -116,8 +116,8 @@ async function preview(out) {
 }
 
 async function apply() {
-  const { storeFile } = await import('../src/routes/media.js');
-  const { q, one, many, pool } = await import('../src/db.js');
+  const { storeFile } = await import('../src/routes/media.ts');
+  const { q, one, many, pool } = await import('../src/db.ts');
   let sort = 1; // the new range leads; the collage products follow
   const keep = new Set();
   for (const p of PRODUCTS) {

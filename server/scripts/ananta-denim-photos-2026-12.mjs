@@ -46,8 +46,8 @@ async function preview(out) {
 }
 
 async function apply() {
-  const { storeFile } = await import('../src/routes/media.js');
-  const { pool } = await import('../src/db.js');
+  const { storeFile } = await import('../src/routes/media.ts');
+  const { pool } = await import('../src/db.ts');
   for (const [id, where, crop, W, H, alt] of SWAPS) {
     const m = await storeFile(await render(crop, W, H), `ananta-denim-${id}.jpg`, { category: 'brand', title: `Denim — ${where}`, alt, replaceId: id });
     console.log(id, where, '->', m.id);

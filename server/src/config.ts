@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(here, '..');
 
-function need(name) {
+function need(name: string): string {
   const v = process.env[name];
   if (!v) throw new Error(`Missing required environment variable ${name} (see server/.env)`);
   return v;

@@ -46,9 +46,9 @@ _Last updated: 2026-12-08 (buyers published)_
 ```powershell
 npm run dev          # db + API/admin + website (concurrently)
 npm run db:start     # / db:stop / db:status   (scripts/db.mjs, pg_ctl on .data/pg)
-npm run dev:admin    # API + admin on 3500   (node --watch-path=src src/index.js)
+npm run dev:admin    # API + admin on 3500   (node --watch-path=src src/index.ts)
 npm run dev:web      # Next dev on 35001
-npm run db:migrate   # idempotent DDL + grants (server/src/migrate.js)
+npm run db:migrate   # idempotent DDL + grants (server/src/migrate.ts)
 npm run db:seed      # seed; add `-- --reset` to wipe and reseed content
 npm run db:backup    # pg_dump + uploads to backups/<timestamp>/, keeps 14
 npm run build        # admin/dist + Next build
@@ -126,12 +126,12 @@ Run it inside `web/`, then delete `.next-check`.
 
 ## 6. Server (`server/src`)
 
-- **`modules.js` is the single source of truth.** It declares 26 content modules, and it drives:
-  - the DDL (`migrate.js`)
-  - generic CRUD (`crud.js`, `/api/admin/content/:module`)
-  - public visibility (`routes/public.js`)
+- **`modules.ts` is the single source of truth.** It declares 26 content modules, and it drives:
+  - the DDL (`migrate.ts`)
+  - generic CRUD (`crud.ts`, `/api/admin/content/:module`)
+  - public visibility (`routes/public.ts`)
   - admin forms (`/api/admin/meta`)
-  - **To add or change a field, edit `modules.js` and run `db:migrate`.**
+  - **To add or change a field, edit `modules.ts` and run `db:migrate`.**
 - **Field types:** string, text, richtext, int, decimal, date, datetime, bool, select, slug, url, email, phone, media, document, ref, refs, media_multi, json, keyvalue, blocks.
 - **Modules:**
   - home and company: sliders, statistics, pages, milestones, people, business_units, office_locations, facilities, equipment
@@ -158,7 +158,7 @@ Run it inside `web/`, then delete `.next-check`.
   - TOTP MFA (otplib), with the secret AES-GCM encrypted
   - helmet, rate limits, sanitize-html, `safeUrl`, a CSV-injection guard
   - uploads: checked by magic bytes, re-encoded with sharp, webp variants at 480/960/1600/2400; private files are served only through an authenticated route
-  - `can()` in `security.js`: the `*` permission never covers restricted modules or users / roles / settings / audit / enquiries
+  - `can()` in `security.ts`: the `*` permission never covers restricted modules or users / roles / settings / audit / enquiries
 - **Public API (`/api/public`) rules:**
   - Only published items inside their publish window are returned.
   - Buyers appear only when `approval_status='approved'`. **Their logo is nulled unless `logo_use_approved`**, which is enforced in `hydrate()`.
@@ -270,7 +270,7 @@ Run it inside `web/`, then delete `.next-check`.
     - `.powder` pinstripe sections
     - hero panels in a blue duotone that turns to colour on hover
   - **Image palettes:**
-    - `media_assets.palette` (jsonb) holds up to 5 hex colours from k-means. `server/src/palette.js` computes it in `storeFile` for every new upload; the 211 existing images were backfilled.
+    - `media_assets.palette` (jsonb) holds up to 5 hex colours from k-means. `server/src/palette.ts` computes it in `storeFile` for every new upload; the 211 existing images were backfilled.
     - The public API exposes it as `media.palette`.
     - `web/lib/palette.ts` provides `colourName` (vintage names such as Cognac, Airy blue and Navy blazer), `soften`, `swatches` and `backdrop`. `components/Swatches.tsx` renders dots or Pantone-style cards.
   - **Where the palettes appear:**
@@ -386,7 +386,7 @@ Run it inside `web/`, then delete `.next-check`.
   - Business unit pages: buyers linked through `business_unit_ids`, currently none.
 - **Rules still enforced:**
   - The public API hides any buyer that is not approved.
-  - It nulls the logo unless `logo_use_approved` is set (`hydrate()` in `server/src/routes/public.js`).
+  - It nulls the logo unless `logo_use_approved` is set (`hydrate()` in `server/src/routes/public.ts`).
   - Unpublishing, or unticking logo use in the admin panel, takes effect on the site immediately.
 - **To add a new buyer:** Admin panel → Buyers / clients → New.
   1. Upload the logo.
@@ -397,7 +397,7 @@ Run it inside `web/`, then delete `.next-check`.
 ## 10. Gotchas learned
 
 - **Stopping the API properly:** stopping the background `npm run dev -w server` task can leave orphan `node --watch-path=src` processes holding ports 3500 and 35010.
-  - To find them: `Get-CimInstance Win32_Process -Filter "Name='node.exe'"`, filtering the command line on `src/index.js`.
+  - To find them: `Get-CimInstance Win32_Process -Filter "Name='node.exe'"`, filtering the command line on `src/index.ts`.
   - Kill them before restarting.
 - **`.env` changes need a full restart.** The watcher only reloads on `src/` changes.
 - **`server/.env` corruption:** a `REVALIDATE_SECRET` line was once corrupted by a shell edit, and it silently broke revalidation.
@@ -438,17 +438,17 @@ Run it inside `web/`, then delete `.next-check`.
 ## Page headers v2 — midnight→blue + beige, vintage photos (2026-12-09)
 - User found the light headers "so white"; asked for vintage, elegant, posh photos and a midnight-blue→blue theme, then "not all blue, keep beige also".
 - `.phero-ed` is now dark (`data-tone="dark"`): 118° gradient #121c33 → navy → #263f66 → #3b5c88, photo keeps warm vintage tones (light sepia, beige→navy soft-light tint), fine beige frame inside the photo, beige eyebrow/lead/crumbs/rule (`--beige #e4d5bb`). Overrides are in the "Page headers v2" block at the end of `globals.css`; the earlier light block above it is overridden, not deleted.
-- New photos: media 227–240 (`unsplash-vhero-*.jpg`), assigned to `pagehero.*` in DB and in `server/src/seed.js`. Old light ones (212–226) remain in the library.
+- New photos: media 227–240 (`unsplash-vhero-*.jpg`), assigned to `pagehero.*` in DB and in `server/src/seed.ts`. Old light ones (212–226) remain in the library.
 
 ## Photos v3 — edited editorial (2026-12-09)
 - User rejected the vintage set ("too old"), asked for posh Pinterest/Vogue-style editorial, then said not to use stock photos directly but edited/changed. Then asked to use H&M's photos edited — declined (H&M's campaign images are copyrighted; editing doesn't make them usable, and it could imply a tie-in). Offered: buyer-approved assets uploaded by the user, own shoot, or keep the edited free-licence set.
-- Current photos: free Unsplash editorial shots run through `server/scripts/ananta-grade.mjs` (usage: `node server/scripts/ananta-grade.mjs in.jpg out.jpg <aspect> <mirror 0|1> <focusY>`): tighter re-crop, mirrored, split-tone grade midnight #101a30 → blue #47648c → beige #f0e5d1 at 50%, grain, vignette. Stored as `ananta-edit-<settingkey>.jpg`, media 269–289, assigned to `home.hero_panel_1..4`, `home.capabilities_image`, `home.sustain_image`, new `home.cta_image` (CTA banner photo, server `/home` photo slot 'cta', `.cta-photo`), and all `pagehero.*` (seed.js updated).
+- Current photos: free Unsplash editorial shots run through `server/scripts/ananta-grade.mjs` (usage: `node server/scripts/ananta-grade.mjs in.jpg out.jpg <aspect> <mirror 0|1> <focusY>`): tighter re-crop, mirrored, split-tone grade midnight #101a30 → blue #47648c → beige #f0e5d1 at 50%, grain, vignette. Stored as `ananta-edit-<settingkey>.jpg`, media 269–289, assigned to `home.hero_panel_1..4`, `home.capabilities_image`, `home.sustain_image`, new `home.cta_image` (CTA banner photo, server `/home` photo slot 'cta', `.cta-photo`), and all `pagehero.*` (seed.ts updated).
 - CSS: final block "Photos are pre-graded…" in globals.css sets the img filters to none; overlays keep midnight→blue and beige accents. Earlier vintage (227–247) and raw stock (248–268) assets remain in the media library, unused.
 
 ## Photos v4 — Ananta's own campaign images (2026-12-09)
 - User supplied their own AI campaign images (navy/beige editorial models, fabrics, sewing, denim, cotton, factory campus). Originals kept in `.data/brand-photos/u14–u20.webp`; cut into single panels with sharp (divider detection), right-anchored crops, lanczos upscale + light sharpen; stored as `ananta-own-<key>.jpg`, media 290–308.
 - Home: the 4-panel image (u20) → `home.hero_panel_1..4` (290–293); capabilities band = sewing machine (300), sustain = denim+cotton (296), CTA = factory campus (297).
-- Page headers (seed.js updated): about 299 (two models + silk), business_units 302, products 305, capabilities 307, sustainability 308, news 295, careers 294, contact 303, certifications 298, clients 304, downloads 301, media 306, investors 297, pages 300.
+- Page headers (seed.ts updated): about 299 (two models + silk), business_units 302, products 305, capabilities 307, sustainability 308, news 295, careers 294, contact 303, certifications 298, clients 304, downloads 301, media 306, investors 297, pages 300.
 - CSS: `.phero-ph img { object-position: 68% 38% }`, `.phero-tint` opacity .2 (last block of globals.css).
 - Two more images the user pasted later (4-panel building/shirts/thread cones/denim, and a wide factory-floor interior) never reached disk — need the user to save them into the project to use them.
 
@@ -475,10 +475,10 @@ Run it inside `web/`, then delete `.next-check`.
 
 ## Photos v5 — enhanced, unique, hero panels back (2026-12-09)
 - User: quality looked bad; no photo may be used twice; bring back the original 4 hero panels. Added their new images u21 (tailor hands), u22 (showroom), u23 (man in tailoring showroom), u24 (model walking the sewing floor). Three more they pasted (factory-floor wide, second tailor close-up, mannequin showroom) never reached disk — ask them to save into `.data/brand-photos/`.
-- Quality fixes: `Img` now adds the full-size original to srcset when it is wider than the largest variant (big screens were getting the 960px variant); media variants now WebP q88 (`server/src/routes/media.js`). Photos re-cut from originals with `server/scripts/ananta-enhance.mjs <outdir> [keys]` (2-step lanczos upscale, CLAHE, unsharp, slight contrast; JPEG q92 4:4:4). Stored as `ananta-hq-<key>.jpg`, media 316–341.
+- Quality fixes: `Img` now adds the full-size original to srcset when it is wider than the largest variant (big screens were getting the 960px variant); media variants now WebP q88 (`server/src/routes/media.ts`). Photos re-cut from originals with `server/scripts/ananta-enhance.mjs <outdir> [keys]` (2-step lanczos upscale, CLAHE, unsharp, slight contrast; JPEG q92 4:4:4). Stored as `ananta-hq-<key>.jpg`, media 316–341.
 - Assignment (each picture once; 26 slots/26 media, Media header = 2-up pair 340): hero panels 1–4 = 316–319 (u20), each changes to `home.hero_panel_N_b/_c` (321,324 | 322 | 320 | 323,325); capabilities 328 (model on sewing floor), sustain 327 (denim+cotton), CTA 326 (tailor hands); pagehero about 329, business_units 330, products 331, capabilities 332, sustainability 333, news 334, careers 335, contact 336, certifications 337, clients 338, downloads 339, media 340, pages 341, investors null (page disabled). `home.hero_slide_*` cleared (slideshow mode off, code kept).
 - Hero panels: `/home` returns `panel.more[]`; PhotoHero cascades one panel every 2.6s (first after 4.2s): bottom-up clip wipe + beige edge line + 11s Ken Burns; counter "01/03" in figcaption. CSS block "Home hero panels v2" at end of globals.css.
-- Gotcha: editing server/src/seed.js restarts the API (watch mode); a page render during the restart caches fallback content — revalidate again afterwards.
+- Gotcha: editing server/src/seed.ts restarts the API (watch mode); a page render during the restart caches fallback content — revalidate again afterwards.
 
 ## Fix: "Cannot read properties of null (reading querySelector)" (2026-12-09)
 - Cause: About `Story.tsx` read `root.current` inside its scroll/rAF handler and at effect start; React clears refs before effect cleanup, and the component returns null when the About body is empty (e.g. API restarting), so the effect hit a null ref. Now captures the element once and bails out if absent. Same hardening in `home/Timeline.tsx`. Rule: in effects, capture `const el = ref.current; if (!el) return;` and use `el` in handlers.
@@ -492,7 +492,7 @@ Run it inside `web/`, then delete `.next-check`.
 - Collage u28 (6 editorial outfits) -> products 54-59 (denim-trucker-jacket, cotton-chore-jacket, striped-oxford-shirt, white-poplin-shirt, sherpa-collar-denim-jacket, navy-bomber-jacket), sort_order 1-6, featured. Crops c28a-f in ananta-enhance.mjs; server/scripts/ananta-collage-products.mjs creates/updates them (main 3:4 + editorial crop in gallery; re-runs replace in place). Pasted images sometimes arrive only inline: check the session images dir and ask to re-attach.
 
 ## 2FA no longer forced (2026-12-09)
-- User asked to remove the "Set up 2-step sign-in" screen. `security.mfa_required_roles` set to [] (DB + seed.js). 2FA code is still there and stays optional per user (Account page); re-enable by putting roles back in Settings > Security.
+- User asked to remove the "Set up 2-step sign-in" screen. `security.mfa_required_roles` set to [] (DB + seed.ts). 2FA code is still there and stays optional per user (Account page); re-enable by putting roles back in Settings > Security.
 
 ## Business units v2 (2026-12-10)
 - Units = the 6 the client listed (texts from ananta.com.bd/sbus.php): agl Ananta Garments Ltd., asl Ananta Sportswear Ltd. (new, id 7; shares building + figures, figures_period on agl = "Shared with Ananta Sportswear"), ajl, abm, pwpl, ananta-overseas (Bimpex, label "US marketing office"). Leather Collections (alcl, id 4) ARCHIVED, not deleted (public pages 404, refs hidden). Script: server/scripts/ananta-units-2026-12.mjs (re-runnable); backup of old rows in .data/old-business-units.json. 23 products with agl also got asl.
@@ -511,9 +511,9 @@ Run it inside `web/`, then delete `.next-check`.
 ## Four categories, leather removed (2026-12-10)
 - Script `server/scripts/ananta-categories-2026-12.mjs` (re-runnable, from `server/` with `node --env-file=.env`). Categories now: Denim pants (id 8, slug denim-pants), Woven (id 1, woven), Bootcut (id 9, bootcut, own image from p33), Overalls (id 4). Others archived (shirts, unlined-jackets, shorts, schoolwear, sweaters-and-knitwear, leather).
 - Product mapping: jeans → Denim pants; bootcut-jeans also → Bootcut (only 1 product); girls-pinny + tanem → Overalls; everything else live → Woven.
-- Leather: 34 leather products, the leather category, footer "Leather goods" link, the "Into leather" milestone and the Ananta Leather Collections office are archived; /ananta_leather.php redirects to /products. Wording "woven apparel & leather goods" swapped to "denim & woven apparel" in settings, slider, about meta, header nav, products page, clients, enquiry form, Header fallback and seed.js defaults.
+- Leather: 34 leather products, the leather category, footer "Leather goods" link, the "Into leather" milestone and the Ananta Leather Collections office are archived; /ananta_leather.php redirects to /products. Wording "woven apparel & leather goods" swapped to "denim & woven apparel" in settings, slider, about meta, header nav, products page, clients, enquiry form, Header fallback and seed.ts defaults.
 - Old `?category=` slugs map to the new ones via LEGACY in `web/app/products/page.tsx`. Home showcase SC_ORDER = denim-pants, woven, bootcut, overalls.
-- Left on purpose: third-party mentions of leather (Bangladesh-at-a-glance export list, a news article about an award), unused labels in UnitCard/capabilities/modules.js, and seed.js still imports old-site leather products on a fresh empty DB.
+- Left on purpose: third-party mentions of leather (Bangladesh-at-a-glance export list, a news article about an award), unused labels in UnitCard/capabilities/modules.ts, and seed.ts still imports old-site leather products on a fresh empty DB.
 
 ## Denim-only decorative photos (2026-12-10)
 - User rule: decorative/fashion photos must show denim/jeans only. Never replace real human photos of events, programs, news, factory/slider shots (user said so explicitly).
@@ -549,6 +549,9 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Shared types: `lib/types.ts` adds `PageProps<P>` (params/searchParams are promises; `searchParams` values are `string | undefined`), `Query`, and `ItemResult<T>` (getItem returns `{ item, related }`, `related.more` for news/products). `Site.heroes` is a map of page -> Media. `Product.gallery` is `Media[]`.
 - `web/types/global.d.ts` lets inline styles use CSS custom properties (`style={{ '--tint': x }}`). `window.__lenis` is declared once, in `components/SmoothScroll.tsx`; do not declare it again.
 - Production build check without touching the running dev server: `NEXT_DIST_DIR=.next-check npx next build` in `web/`. Next then rewrites `tsconfig.json` (adds `.next-check/types`) and `next-env.d.ts` (points at `.next-check`): restore both afterwards (`git checkout -- web/tsconfig.json`, and set the reference back to `./.next/types/routes.d.ts`).
-- Step 3 (same day): the admin panel is TypeScript too. `admin/tsconfig.json` (strict, `types: ["vite/client"]`), every `admin/src` file is .ts/.tsx, `vite.config.ts` (server/src/index.js points Vite middleware at it), `index.html` loads `/src/main.tsx`. `npm run build -w admin` now runs `tsc -p . && vite build`, so type errors stop the build; `npm run typecheck -w admin` checks only.
+- Step 3 (same day): the admin panel is TypeScript too. `admin/tsconfig.json` (strict, `types: ["vite/client"]`), every `admin/src` file is .ts/.tsx, `vite.config.ts` (server/src/index.ts points Vite middleware at it), `index.html` loads `/src/main.tsx`. `npm run build -w admin` now runs `tsc -p . && vite build`, so type errors stop the build; `npm run typecheck -w admin` checks only.
 - Admin shared types live in `admin/src/types.ts` (Me, Meta, ModuleMeta, FieldDef, ContentRecord, ListResult with `pageSize`, MediaAsset, Reference, FieldErrors, MediaPickerModalProps). `get<T>()`/`post<T>()` etc. in `admin/src/api.ts` and `useAsync<T>()` in `ui.tsx` are generic. `useApp()` returns a non-null `AppContextValue`.
-- Still JavaScript: the server (Express, `server/src`, needs `tsx` or a build step).
+- Step 4 (same day): the server is TypeScript too, and the whole project is now TypeScript. No build step: Node 22.18+ strips types itself, so `npm run dev -w server` is `node --watch-path=src src/index.ts` (start/migrate/seed likewise use `.ts`). `server/tsconfig.json` uses `verbatimModuleSyntax` + `erasableSyntaxOnly` + `allowImportingTsExtensions`, so: relative imports end in `.ts`, type-only imports MUST be `import type` (else Node crashes at boot: "does not provide an export named"), and no enums / namespaces / constructor parameter properties. Check with `npm run typecheck -w server`.
+- Server shared types: `server/src/types.ts` (Row, FieldType, FieldDef, ModuleDef, Permissions, AuthUser, SessionRow, SettingDef, and the `Express.Request` augmentation `user? / session? / mod?`). `q/one/many<T>` in `db.ts` are generic.
+- One-off scripts in `server/scripts/*.mjs` now import `../src/db.ts` and `../src/routes/media.ts` (same helpers: `const { q, one, many, pool } = await import('../src/db.ts')`).
+- Gotcha: stopping the server task can leave the old `node --watch` process alive (it kept trying to run the deleted index.js and wrote failures into `.data/server.log`). After TaskStop, check `node.exe` processes with `--watch-path=src` and stop leftovers.

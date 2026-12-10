@@ -4,8 +4,8 @@
 // Usage (from server/): node scripts/ananta-collage-products.mjs ../.data/collage28
 import path from 'node:path';
 import sharp from 'sharp';
-import { storeFile } from '../src/routes/media.js';
-import { q, one, pool } from '../src/db.js';
+import { storeFile } from '../src/routes/media.ts';
+import { q, one, pool } from '../src/db.ts';
 
 const SRC = process.argv[2];
 const CAT = { shirts: 2, jackets: 3, denim: 8 };

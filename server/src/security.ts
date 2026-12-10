@@ -1,18 +1,20 @@
 import crypto from 'node:crypto';
-import { config } from './config.js';
-import { MODULE_MAP } from './modules.js';
+import { config } from './config.ts';
+import { MODULE_MAP } from './modules.ts';
+import type { Request, RequestHandler } from 'express';
+import type { PermissionHolder } from './types.ts';
 
 // ── Secret encryption (MFA secrets at rest) ────────────────────────────────
 const KEY = crypto.createHash('sha256').update(`mfa:${config.jwtSecret}`).digest();
 
-export function encrypt(plain) {
+export function encrypt(plain: string): string {
   const iv = crypto.randomBytes(12);
   const c = crypto.createCipheriv('aes-256-gcm', KEY, iv);
   const enc = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
   return [iv, c.getAuthTag(), enc].map((b) => b.toString('base64url')).join('.');
 }
 
-export function decrypt(blob) {
+export function decrypt(blob: string): string {
   const [iv, tag, enc] = blob.split('.').map((s) => Buffer.from(s, 'base64url'));
   const d = crypto.createDecipheriv('aes-256-gcm', KEY, iv);
   d.setAuthTag(tag);
@@ -20,8 +22,8 @@ export function decrypt(blob) {
 }
 
 // ── Password policy ────────────────────────────────────────────────────────
-export function passwordProblems(pw, { email, name } = {}) {
-  const p = [];
+export function passwordProblems(pw: string, { email, name }: { email?: string | null; name?: string | null } = {}): string[] {
+  const p: string[] = [];
   if (typeof pw !== 'string' || pw.length < 12) p.push('at least 12 characters');
   if (!/[a-z]/.test(pw || '')) p.push('a lowercase letter');
   if (!/[A-Z]/.test(pw || '')) p.push('an uppercase letter');
@@ -34,7 +36,7 @@ export function passwordProblems(pw, { email, name } = {}) {
   return p;
 }
 
-export function tempPassword() {
+export function tempPassword(): string {
   const base = crypto.randomBytes(9).toString('base64url');
   return `An${base}#7`;
 }
@@ -42,7 +44,7 @@ export function tempPassword() {
 // ── RBAC ───────────────────────────────────────────────────────────────────
 // role.permissions = { __all: true } | { "*": [actions], "<module>": [actions] }
 // Restricted modules (e.g. investor content) are never covered by "*".
-export function can(user, moduleKey, action) {
+export function can(user: PermissionHolder | null | undefined, moduleKey: string, action: string): boolean {
   if (!user || !user.permissions) return false;
   const p = user.permissions;
   if (p.__all) return true;
@@ -53,7 +55,7 @@ export function can(user, moduleKey, action) {
   return false;
 }
 
-export function requirePerm(moduleKey, action) {
+export function requirePerm(moduleKey: string | ((req: Request) => string), action: string): RequestHandler {
   return (req, res, next) => {
     const key = typeof moduleKey === 'function' ? moduleKey(req) : moduleKey;
     if (can(req.user, key, action)) return next();
@@ -61,5 +63,5 @@ export function requirePerm(moduleKey, action) {
   };
 }
 
-export const ipOf = (req) => (req.ip || req.socket?.remoteAddress || '').replace('::ffff:', '');
-export const hashIp = (ip) => crypto.createHash('sha256').update(`${ip}:${config.jwtSecret}`).digest('hex').slice(0, 32);
+export const ipOf = (req: Request): string => (req.ip || req.socket?.remoteAddress || '').replace('::ffff:', '');
+export const hashIp = (ip: string): string => crypto.createHash('sha256').update(`${ip}:${config.jwtSecret}`).digest('hex').slice(0, 32);

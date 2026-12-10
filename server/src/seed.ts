@@ -6,18 +6,22 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
-import { config, ROOT } from './config.js';
-import { many, one, q, pool } from './db.js';
-import { MODULE_MAP, MODULES } from './modules.js';
-import { storeFile } from './routes/media.js';
-import { upsertSetting } from './settings.js';
-import { sanitizeRich, slugify } from './validate.js';
-import { tempPassword } from './security.js';
+import { config, ROOT } from './config.ts';
+import { many, one, q, pool } from './db.ts';
+import { MODULE_MAP, MODULES } from './modules.ts';
+import { storeFile } from './routes/media.ts';
+import { upsertSetting } from './settings.ts';
+import { sanitizeRich, slugify } from './validate.ts';
+import { tempPassword } from './security.ts';
+import type { Row, SettingDef } from './types.ts';
+
+/** The legacy-site scrape in seed/content.json (loose, untyped JSON). */
+type SeedContent = Record<string, any>;
 
 const SEED = path.join(ROOT, 'seed');
 const RESET = process.argv.includes('--reset');
 const now = new Date();
-const plusDays = (d) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+const plusDays = (d: number): string => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
 
 // ── Roles ──────────────────────────────────────────────────────────────────
 const ALL = ['view', 'create', 'edit', 'publish', 'delete', 'export', 'approve'];
@@ -37,7 +41,7 @@ const ROLES = [
 ];
 
 // ── Settings ───────────────────────────────────────────────────────────────
-const SETTINGS = (c) => [
+const SETTINGS = (c: SeedContent): SettingDef[] => [
   { key: 'pagehero.about', grp: 'pages', label: 'Header photo: About', type: 'media', value: 329, sort: 1 },
   { key: 'pagehero.business_units', grp: 'pages', label: 'Header photo: Business units', type: 'media', value: 330, sort: 2 },
   { key: 'pagehero.products', grp: 'pages', label: 'Header photo: Products', type: 'media', value: 331, sort: 3 },
@@ -130,12 +134,12 @@ const SETTINGS = (c) => [
 ];
 
 // ── Helpers ────────────────────────────────────────────────────────────────
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const esc = (s: unknown): string => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 /** Converts the migration's light markdown ("## ", "- ", "a | b") into HTML. */
-function md(lines) {
-  const out = []; let list = null; let table = null;
+function md(lines: string | string[] | undefined): string {
+  const out: string[] = []; let list: string[] | null = null; let table: string[][] | null = null;
   const flush = () => { if (list) { out.push(`<ul>${list.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`); list = null; } if (table) { out.push(`<table><tbody>${table.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`); table = null; } };
-  for (const raw of [].concat(lines || [])) {
+  for (const raw of ([] as string[]).concat(lines || [])) {
     for (const line of String(raw).split('\n')) {
       const l = line.trim();
       if (!l) continue;
@@ -145,29 +149,29 @@ function md(lines) {
   flush();
   return sanitizeRich(out.join('\n'));
 }
-const paras = (s) => sanitizeRich(String(s || '').split(/\n{2,}/).map((p) => `<p>${esc(p.trim())}</p>`).join(''));
-const firstSentence = (s, max = 300) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); const m = t.match(/^(.{40,}?[.!?])\s/); return (m ? m[1] : t).slice(0, max); };
-const toInt = (s) => { const m = String(s ?? '').replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : null; };
+const paras = (s: unknown): string => sanitizeRich(String(s || '').split(/\n{2,}/).map((p) => `<p>${esc(p.trim())}</p>`).join(''));
+const firstSentence = (s: unknown, max = 300): string => { const t = String(s || '').replace(/\s+/g, ' ').trim(); const m = t.match(/^(.{40,}?[.!?])\s/); return (m ? m[1] : t).slice(0, max); };
+const toInt = (s: unknown): number | null => { const m = String(s ?? '').replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : null; };
 
-async function insert(key, data, status = 'published') {
+async function insert(key: string, data: Row, status = 'published'): Promise<Row> {
   const mod = MODULE_MAP[key];
-  const row = { status, created_at: now, updated_at: now, ...(status === 'published' ? { published_at: now } : {}), ...data };
+  const row: Row = { status, created_at: now, updated_at: now, ...(status === 'published' ? { published_at: now } : {}), ...data };
   for (const f of mod.fields) if (['keyvalue', 'blocks', 'json'].includes(f.type) && row[f.name] !== undefined) row[f.name] = JSON.stringify(row[f.name]);
   const cols = Object.keys(row);
-  return one(`INSERT INTO "${mod.table}" (${cols.map((c) => `"${c}"`).join(',')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(',')}) RETURNING *`, Object.values(row));
+  return one(`INSERT INTO "${mod.table}" (${cols.map((c) => `"${c}"`).join(',')}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(',')}) RETURNING *`, Object.values(row)) as Promise<Row>; // INSERT … RETURNING always yields a row
 }
 
-const mediaCache = new Map();
-async function media(rel, { category, title, alt } = {}) {
+const mediaCache = new Map<string, number | null>();
+async function media(rel: string | null | undefined, { category, title, alt }: { category?: string; title?: string; alt?: string } = {}): Promise<number | null> {
   if (!rel) return null;
-  if (mediaCache.has(rel)) return mediaCache.get(rel);
+  if (mediaCache.has(rel)) return mediaCache.get(rel) as number | null;
   try {
     const buf = await fs.readFile(path.join(SEED, rel));
     const row = await storeFile(buf, path.basename(rel), { category: category || rel.split('/')[1], title, alt });
     mediaCache.set(rel, row.id);
     return row.id;
   } catch (e) {
-    console.warn(`  ! media ${rel}: ${e.message}`);
+    console.warn(`  ! media ${rel}: ${(e as Error).message}`);
     mediaCache.set(rel, null);
     return null;
   }
@@ -190,11 +194,11 @@ async function seedRoles() {
       ON CONFLICT (name) DO UPDATE SET label=EXCLUDED.label, description=EXCLUDED.description, permissions=EXCLUDED.permissions, is_system=true`,
     [r.name, r.label, r.description, JSON.stringify(r.permissions)]);
   }
-  const has = await one('SELECT count(*)::int n FROM users');
+  const has = (await one<{ n: number }>('SELECT count(*)::int n FROM users'))!;
   if (has.n) return;
   const email = (process.env.SEED_ADMIN_EMAIL || 'admin@ananta.com.bd').toLowerCase();
   const pass = tempPassword();
-  const role = await one(`SELECT id FROM roles WHERE name='super_admin'`);
+  const role = (await one<{ id: number }>(`SELECT id FROM roles WHERE name='super_admin'`))!;
   await q('INSERT INTO users (name, email, password_hash, role_id, must_change_password) VALUES ($1,$2,$3,$4,true)',
     ['Super Administrator', email, await bcrypt.hash(pass, 12), role.id]);
   const file = path.resolve(ROOT, '..', '.data', 'admin-credentials.txt');
@@ -202,8 +206,8 @@ async function seedRoles() {
   console.log(`✔ First super-admin created. Credentials written to ${file}`);
 }
 
-async function seedContent(c) {
-  const exists = await one('SELECT count(*)::int n FROM business_units');
+async function seedContent(c: SeedContent): Promise<void> {
+  const exists = (await one<{ n: number }>('SELECT count(*)::int n FROM business_units'))!;
   if (exists.n) { console.log('• Content already present – skipping (use --reset to reseed).'); return; }
 
   // Brand assets
@@ -211,18 +215,18 @@ async function seedContent(c) {
 
   // Business units
   console.log('• Business units');
-  const unitType = { AGL: 'rmg', AJL: 'rmg', ABM: 'rmg', PWPL: 'washing', ALCL: 'leather', BIMPEX: 'overseas' };
-  const unitTag = {
+  const unitType: Record<string, string> = { AGL: 'rmg', AJL: 'rmg', ABM: 'rmg', PWPL: 'washing', ALCL: 'leather', BIMPEX: 'overseas' };
+  const unitTag: Record<string, string> = {
     AGL: 'Nine production floors of 42,000 sq ft each, on eight acres at Ashulia.',
     AJL: 'Denim and woven bottoms from Tongi.', PWPL: 'Industrial garment washing for the group.',
     ALCL: 'Full-grain leather bags and small leather goods.', ABM: 'Woven apparel from Konabari, Gazipur.', BIMPEX: 'Sourcing and buyer liaison in Richardson, Texas.',
   };
-  const units = {};
+  const units: Record<string, Row> = {};
   let i = 0;
   for (const u of c.business_units) {
     i += 10;
     const short = u.short_name || u.name;
-    const misc = { AGL: 'assets/slider/agl.jpg', PWPL: null };
+    const misc: Record<string, string | null> = { AGL: 'assets/slider/agl.jpg', PWPL: null };
     units[short] = await insert('business_units', {
       name: u.name.replace(' (ALCL)', ''), legal_name: u.name.replace(' (ALCL)', ''), short_name: short, slug: slugify(short === 'BIMPEX' ? 'ananta-overseas' : short),
       unit_type: unitType[short] || 'other', tagline: unitTag[short] || null, overview: u.overview ? paras(u.overview) : null,
@@ -233,11 +237,11 @@ async function seedContent(c) {
       featured: short !== 'BIMPEX', sort_order: i, review_date: plusDays(14), owner: 'Corporate communications',
     });
   }
-  const unitId = (short) => units[short]?.id || null;
+  const unitId = (short: string): number | null => units[short]?.id || null;
 
   // Offices (coordinates for the corporate office come from the old site's map embed)
   console.log('• Offices');
-  const offType = (o) => (/usa/i.test(o.type) ? 'overseas' : /c&f/i.test(o.name) ? 'c_and_f' : /leather/i.test(o.type) ? 'factory' : 'corporate');
+  const offType = (o: Row): string => (/usa/i.test(o.type) ? 'overseas' : /c&f/i.test(o.name) ? 'c_and_f' : /leather/i.test(o.type) ? 'factory' : 'corporate');
   i = 0;
   for (const o of c.offices) {
     i += 10;
@@ -254,8 +258,8 @@ async function seedContent(c) {
 
   // Statistics (as published on the previous website; flagged for verification)
   console.log('• Statistics');
-  const ki = Object.fromEntries(c.about.key_information.map((k) => [k.label, k.value]));
-  const stat = (metric_key, name, value, unit, extra = {}) => insert('statistics', {
+  const ki = Object.fromEntries(c.about.key_information.map((k: Row) => [k.label, k.value]));
+  const stat = (metric_key: string, name: string, value: number | null, unit: string, extra: Row = {}) => insert('statistics', {
     metric_key, name, value, unit, reporting_period: 'Legacy website figure', effective_date: '2023-12-31', source_owner: 'ananta.com.bd (verify before relaunch)',
     show_on_home: true, review_date: plusDays(14), owner: 'Finance & Compliance', ...extra,
   });
@@ -297,27 +301,27 @@ async function seedContent(c) {
     ['Mosque', 'mosque', 'amenity'], ['Water supply', 'water', 'infrastructure'], ['Open ground', 'leaf', 'amenity'], ['Trained & equipped security team', 'shield', 'infrastructure']];
   for (const [k, [name, icon, category]] of fac.entries()) await insert('facilities', { name, icon, category, business_unit_id: unitId('AGL'), sort_order: (k + 1) * 10 });
   for (const [k, f] of c.facilities.entries()) await insert('facilities', { name: f.name, description: f.description, icon: 'cpu', category: 'capability', sort_order: 100 + k * 10 });
-  const eqCat = (n) => (/cad|plotter|digiti|lectra|tuka/i.test(n) ? 'cad_cam' : /cut|spread|fus/i.test(n) ? 'cutting' : /wash|dryer|hydro/i.test(n) ? 'washing' : /iron|press|finish|needle|detect/i.test(n) ? 'finishing' : /test|light box|lab|weigh|inspection|crock|ph/i.test(n) ? 'laboratory' : /sew|lock|stitch|bartack|button/i.test(n) ? 'sewing' : 'other');
+  const eqCat = (n: string): string => (/cad|plotter|digiti|lectra|tuka/i.test(n) ? 'cad_cam' : /cut|spread|fus/i.test(n) ? 'cutting' : /wash|dryer|hydro/i.test(n) ? 'washing' : /iron|press|finish|needle|detect/i.test(n) ? 'finishing' : /test|light box|lab|weigh|inspection|crock|ph/i.test(n) ? 'laboratory' : /sew|lock|stitch|bartack|button/i.test(n) ? 'sewing' : 'other');
   for (const [k, e] of c.machinery.entries()) {
     await insert('equipment', { name: e.name, category: eqCat(e.name), quantity: e.quantity, description: e.description, media_id: await media(e.image, { category: 'machinery', alt: e.name }), sort_order: (k + 1) * 10 });
   }
 
   // Products
   console.log('• Products');
-  const cats = {};
+  const cats: Record<string, Row> = {};
   const catDefs = [['Trousers', 'woven'], ['Shirts', 'woven'], ['Unlined jackets', 'woven'], ['Overalls', 'woven'], ['Shorts', 'woven'], ['Schoolwear', 'woven'], ['Leather bags & small leather goods', 'leather']];
   for (const [k, [name, mg]] of catDefs.entries()) cats[name] = await insert('product_categories', { name, slug: slugify(name), material_group: mg, sort_order: (k + 1) * 10 });
-  const catFor = (n) => (/short/i.test(n) ? 'Shorts' : /shirt|top|blouse/i.test(n) ? 'Shirts' : /jacket|coat/i.test(n) ? 'Unlined jackets' : /overall|dungaree|jump/i.test(n) ? 'Overalls' : /school/i.test(n) ? 'Schoolwear' : 'Trousers');
-  const seenSlug = new Set();
-  const uniqueSlug = (base) => { let sl = slugify(base); let n = 2; while (seenSlug.has(sl)) sl = `${slugify(base)}-${n++}`; seenSlug.add(sl); return sl; };
+  const catFor = (n: string): string => (/short/i.test(n) ? 'Shorts' : /shirt|top|blouse/i.test(n) ? 'Shirts' : /jacket|coat/i.test(n) ? 'Unlined jackets' : /overall|dungaree|jump/i.test(n) ? 'Overalls' : /school/i.test(n) ? 'Schoolwear' : 'Trousers');
+  const seenSlug = new Set<string>();
+  const uniqueSlug = (base: string): string => { let sl = slugify(base); let n = 2; while (seenSlug.has(sl)) sl = `${slugify(base)}-${n++}`; seenSlug.add(sl); return sl; };
   let ord = 0;
-  for (const p of c.product_categories.flatMap((x) => x.products)) {
+  for (const p of c.product_categories.flatMap((x: Row) => x.products)) {
     const cat = catFor(p.name);
     const img = await media(p.image, { category: 'products', alt: p.name });
     await insert('products', { name: p.name, slug: uniqueSlug(p.name), category_ids: [cats[cat].id], business_unit_ids: [unitId('AGL')].filter(Boolean), product_type: 'Woven apparel',
       summary: p.description, media_id: img, sort_order: ord += 10, featured: ord <= 60 });
   }
-  const leatherIntro = c.leather.intro.filter((l) => !l.startsWith('## ') && !l.startsWith('- ')).slice(0, 3);
+  const leatherIntro = c.leather.intro.filter((l: string) => !l.startsWith('## ') && !l.startsWith('- ')).slice(0, 3);
   await q('UPDATE product_categories SET description=$2, media_id=$3 WHERE id=$1', [cats['Leather bags & small leather goods'].id, leatherIntro.join(' ').slice(0, 600), await media(c.leather.items[0]?.image, { category: 'leather' })]);
   for (const p of c.leather.items) {
     await insert('products', { name: `Leather bag ${p.name.replace(/^Bag\s*/i, '')}`, slug: uniqueSlug(`leather-${p.name}`), category_ids: [cats['Leather bags & small leather goods'].id],
@@ -331,7 +335,7 @@ async function seedContent(c) {
 
   // Services / processes (definitions are new copy — review before launch)
   console.log('• Services');
-  const sc = {};
+  const sc: Record<string, Row> = {};
   for (const [k, n] of ['Development', 'Production', 'Finishing', 'Quality assurance', 'Supply chain'].entries()) sc[n] = await insert('service_categories', { name: n, slug: slugify(n), sort_order: (k + 1) * 10 });
   const svc = [
     ['Sample development', 'Development', 'sample', 'Prototypes and pre-production samples developed to buyer specifications.'],
@@ -375,12 +379,12 @@ async function seedContent(c) {
 
   // News
   console.log('• News');
-  const nc = {};
+  const nc: Record<string, Row> = {};
   for (const [k, n] of ['Corporate', 'Awards & recognition', 'Sustainability', 'People & culture', 'Community', 'Safety'].entries()) nc[n] = await insert('news_categories', { name: n, slug: slugify(n), sort_order: (k + 1) * 10 });
-  const newsCat = (t) => (/award|wins|recogni|accredit|attain|certif/i.test(t) && !/leed/i.test(t) ? 'Awards & recognition' : /leed|sustain|green/i.test(t) ? 'Sustainability' : /accord|safety|health/i.test(t) ? 'Safety' : /relief|aid|donation|lions|flood|sudan/i.test(t) ? 'Community' : /women|employee|tournament|workshop|day|sanitary|wei|p\.a\.c\.e/i.test(t) ? 'People & culture' : 'Corporate');
-  const newsMap = {};
+  const newsCat = (t: string): string => (/award|wins|recogni|accredit|attain|certif/i.test(t) && !/leed/i.test(t) ? 'Awards & recognition' : /leed|sustain|green/i.test(t) ? 'Sustainability' : /accord|safety|health/i.test(t) ? 'Safety' : /relief|aid|donation|lions|flood|sudan/i.test(t) ? 'Community' : /women|employee|tournament|workshop|day|sanitary|wei|p\.a\.c\.e/i.test(t) ? 'People & culture' : 'Corporate');
+  const newsMap: Record<number, Row> = {};
   for (const n of c.news) {
-    const imgs = [];
+    const imgs: number[] = [];
     for (const im of n.images || []) { const id = await media(im, { category: 'news', alt: n.title }); if (id) imgs.push(id); }
     const yr = n.title.match(/\b(20\d{2})\b/)?.[1];
     const row = await insert('news_articles', {
@@ -404,10 +408,10 @@ async function seedContent(c) {
 
   // Sustainability initiatives from CSR programmes
   console.log('• Sustainability & CSR');
-  const programmesStart = c.csr.findIndex((x) => /programs in brief/i.test(x.title));
+  const programmesStart = c.csr.findIndex((x: Row) => /programs in brief/i.test(x.title));
   const policy = c.csr.slice(0, programmesStart > 0 ? programmesStart : 16);
   const programmes = c.csr.slice(programmesStart > 0 ? programmesStart + 1 : 16);
-  const pillar = (t) => (/tree|environment|green|plant/i.test(t) ? 'environment' : /safety|vaccin|eye|dental|blood|medical/i.test(t) ? 'welfare' : /relief|poor|children|school|education|community|slum/i.test(t) ? 'community' : 'social');
+  const pillar = (t: string): string => (/tree|environment|green|plant/i.test(t) ? 'environment' : /safety|vaccin|eye|dental|blood|medical/i.test(t) ? 'welfare' : /relief|poor|children|school|education|community|slum/i.test(t) ? 'community' : 'social');
   for (const [k, p] of programmes.entries()) {
     await insert('initiatives', { title: p.title.replace(/[“”"]/g, '').slice(0, 160), slug: uniqueSlug(p.title), pillar: pillar(p.title + p.body), summary: firstSentence(p.body, 380), body: paras(p.body), sort_order: (k + 1) * 10 });
   }
@@ -422,12 +426,12 @@ async function seedContent(c) {
     body: md([...c.about.intro, '## Dedicated workforce: our core strength', ...c.about.workforce, '## Commitment to the employees', ...c.about.commitment]),
     hero_media_id: await media('assets/slider/IMG_5725_opt.jpg', { category: 'slider', alt: 'Ananta factory floor' }), seo_title: 'About Ananta Companies', meta_description: 'Founded in 1992 at Elephant Road, Dhaka, Ananta manufactures denim and woven apparel for global brands.' });
   await insert('pages', { title: 'CSR policy', slug: 'csr-policy', page_type: 'sustainability', eyebrow: 'Sustainability', summary: firstSentence(policy[2]?.body || policy[0]?.body, 380),
-    body: sanitizeRich(policy.map((p) => `<h3>${esc(p.title)}</h3>${paras(p.body)}`).join('')) });
+    body: sanitizeRich(policy.map((p: Row) => `<h3>${esc(p.title)}</h3>${paras(p.body)}`).join('')) });
   await insert('pages', { title: 'Environment', slug: 'environment', page_type: 'sustainability', eyebrow: 'Compliance', body: md(c.compliance.environment) });
   await insert('pages', { title: 'Social compliance', slug: 'social-compliance', page_type: 'sustainability', eyebrow: 'Compliance', body: md(c.compliance.social) });
   await insert('pages', { title: 'Safety', slug: 'safety', page_type: 'sustainability', eyebrow: 'Compliance', body: md(c.compliance.safety) });
   await insert('pages', { title: 'Bangladesh at a glance', slug: 'bangladesh-at-a-glance', page_type: 'standard', eyebrow: 'Country profile', body: md(c.glance) });
-  await insert('pages', { title: 'Careers at Ananta', slug: 'careers-intro', page_type: 'standard', eyebrow: 'Careers', body: md(c.career.filter((l) => !/no job opening|current job openings/i.test(l))) });
+  await insert('pages', { title: 'Careers at Ananta', slug: 'careers-intro', page_type: 'standard', eyebrow: 'Careers', body: md(c.career.filter((l: string) => !/no job opening|current job openings/i.test(l))) });
   const legalNote = '<p><em>Draft — to be reviewed and approved by Ananta\'s legal team before publication.</em></p>';
   await insert('pages', { title: 'Privacy policy', slug: 'privacy', page_type: 'legal', body: `${legalNote}<h3>What we collect</h3><p>When you submit an enquiry or application we store the details you provide so that we can respond. We do not sell personal data.</p><h3>Cookies</h3><p>This website uses only cookies that are strictly necessary for it to function.</p><h3>Contact</h3><p>For privacy questions contact info@ananta.com.bd.</p>` }, 'draft');
   await insert('pages', { title: 'Cookie notice', slug: 'cookies', page_type: 'legal', body: `${legalNote}<p>We use only essential cookies. No advertising or tracking cookies are set.</p>` }, 'draft');
@@ -444,7 +448,7 @@ async function seedContent(c) {
 
   // Navigation
   console.log('• Navigation');
-  const nav = async (menu, items) => { let o = 0; for (const [label, url, description] of items) await insert('navigation_items', { menu, label, url, description: description || null, sort_order: o += 10 }); };
+  const nav = async (menu: string, items: string[][]) => { let o = 0; for (const [label, url, description] of items) await insert('navigation_items', { menu, label, url, description: description || null, sort_order: o += 10 }); };
   await nav('header', [['About', '/about', 'Our story since 1992'], ['Business units', '/business-units', 'Six specialised companies'], ['Products', '/products', 'Denim & woven apparel'],
     ['Capabilities', '/capabilities', 'From sample to shipment'], ['Sustainability', '/sustainability', 'People, planet, safety'], ['News', '/news', 'Latest updates'], ['Careers', '/careers', 'Grow with us']]);
   await nav('footer_company', [['About Ananta', '/about'], ['Leadership', '/about#leadership'], ['Certifications & awards', '/certifications'], ['Clients', '/clients'], ['Careers', '/careers']]);
@@ -464,7 +468,7 @@ async function main() {
   for (const def of SETTINGS(c)) await upsertSetting(def);
   console.log('✔ Settings ready.');
   await seedContent(c);
-  const counts = await many(`SELECT 'media' AS t, count(*)::int n FROM media_assets UNION ALL ${MODULES.map((m) => `SELECT '${m.key}', count(*)::int FROM "${m.table}"`).join(' UNION ALL ')}`);
+  const counts = await many<{ t: string; n: number }>(`SELECT 'media' AS t, count(*)::int n FROM media_assets UNION ALL ${MODULES.map((m) => `SELECT '${m.key}', count(*)::int FROM "${m.table}"`).join(' UNION ALL ')}`);
   console.log(counts.map((r) => `${r.t}: ${r.n}`).join(' · '));
   await pool.end();
 }

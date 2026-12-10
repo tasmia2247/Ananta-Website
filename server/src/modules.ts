@@ -14,20 +14,22 @@
 //   status, sort_order, owner, review_date, created_by, updated_by,
 //   published_by, published_at, created_at, updated_at
 
-export const STATUSES = ['draft', 'pending', 'published', 'unpublished', 'archived'];
+import type { FieldDef, FieldOption, ModuleDef } from './types.ts';
 
-const seo = [
+export const STATUSES: string[] = ['draft', 'pending', 'published', 'unpublished', 'archived'];
+
+const seo: FieldDef[] = [
   { name: 'seo_title', label: 'SEO title', type: 'string', max: 70, group: 'SEO' },
   { name: 'meta_description', label: 'Meta description', type: 'text', max: 170, group: 'SEO' },
   { name: 'canonical_url', label: 'Canonical URL', type: 'url', group: 'SEO' },
   { name: 'og_image_id', label: 'Open Graph image', type: 'media', group: 'SEO' },
 ];
 
-const LOCALES = [{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা (Bangla)' }];
+const LOCALES: FieldOption[] = [{ value: 'en', label: 'English' }, { value: 'bn', label: 'বাংলা (Bangla)' }];
 
-const opts = (...xs) => xs.map((x) => (typeof x === 'string' ? { value: x, label: x[0].toUpperCase() + x.slice(1).replace(/_/g, ' ') } : x));
+const opts = (...xs: (string | FieldOption)[]): FieldOption[] => xs.map((x) => (typeof x === 'string' ? { value: x, label: x[0].toUpperCase() + x.slice(1).replace(/_/g, ' ') } : x));
 
-export const MODULES = [
+export const MODULES: ModuleDef[] = [
   // ── Home ──────────────────────────────────────────────────────────────────
   {
     key: 'sliders', table: 'sliders', label: 'Hero slider', singular: 'Slide', group: 'Home', icon: 'layers',
@@ -434,19 +436,21 @@ export const MODULES = [
   },
 ];
 
-export const MODULE_MAP = Object.fromEntries(MODULES.map((m) => [m.key, m]));
+export const MODULE_MAP: Record<string, ModuleDef> = Object.fromEntries(MODULES.map((m) => [m.key, m]));
 
 // System tables with custom screens (not generated CRUD)
-export const SYSTEM_MODULES = ['media', 'enquiries', 'users', 'roles', 'audit', 'settings', 'dashboard'];
+export const SYSTEM_MODULES: string[] = ['media', 'enquiries', 'users', 'roles', 'audit', 'settings', 'dashboard'];
 
 // Actions used by RBAC. "approve" is publish rights; "restricted" modules need explicit grants.
-export const ACTIONS = ['view', 'create', 'edit', 'publish', 'delete', 'export', 'approve'];
+export const ACTIONS: string[] = ['view', 'create', 'edit', 'publish', 'delete', 'export', 'approve'];
 
-export function fieldsOf(mod) { return mod.fields; }
+export function fieldsOf(mod: ModuleDef): FieldDef[] { return mod.fields; }
 
 // Which (module, field) pairs reference a target module, used for safe-deletion checks.
-export function referencesTo(targetKey) {
-  const out = [];
+export interface ModuleReference { module: ModuleDef; field: FieldDef }
+
+export function referencesTo(targetKey: string): ModuleReference[] {
+  const out: ModuleReference[] = [];
   for (const m of MODULES) {
     for (const f of m.fields) {
       if ((f.type === 'ref' || f.type === 'refs') && f.ref === targetKey) out.push({ module: m, field: f });
