@@ -1,6 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { get, post, setAuthLostHandler } from './api.js';
+import type { ApiError } from './api.js';
+import type { Me, Meta, ModuleMeta } from './types';
 import Logo from './Logo.jsx';
 import { Icon, L, Spinner, initials, useToast } from './ui.jsx';
 import { Login, MfaVerify, ForcedSetup } from './pages/Auth.jsx';
@@ -15,26 +18,44 @@ import Audit from './pages/Audit.jsx';
 import Settings from './pages/Settings.jsx';
 import Account from './pages/Account.jsx';
 
-const AppCtx = createContext(null);
-export const useApp = () => useContext(AppCtx);
+export type Phase = 'loading' | 'login' | 'mfa' | 'setup' | 'ready';
+
+interface AppState {
+  phase: Phase;
+  me: Me | null;
+  meta: Meta | null;
+}
+
+/** What useApp() returns. Only provided once signed in (phase "ready"), so me and meta are set. */
+export interface AppContextValue {
+  phase: Phase;
+  me: Me;
+  meta: Meta;
+  /** Re-fetch /api/auth/me and /api/admin/meta */
+  reload: () => Promise<void>;
+  logout: () => Promise<void>;
+}
+
+const AppCtx = createContext<AppContextValue | null>(null);
+export const useApp = () => useContext(AppCtx)!;
 
 export default function App() {
-  const [state, setState] = useState({ phase: 'loading', me: null, meta: null });
+  const [state, setState] = useState<AppState>({ phase: 'loading', me: null, meta: null });
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
-  const phaseRef = useRef('loading');
+  const phaseRef = useRef<Phase>('loading');
   phaseRef.current = state.phase;
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (): Promise<void> => {
     try {
-      const me = await get('/api/auth/me');
+      const me = await get<Me>('/api/auth/me');
       if (me.mustChangePassword || me.mfaSetupRequired) return setState({ phase: 'setup', me, meta: null });
-      const meta = await get('/api/admin/meta');
+      const meta = await get<Meta>('/api/admin/meta');
       setState({ phase: 'ready', me, meta });
     } catch (e) {
-      if (e.mfa) setState({ phase: 'mfa', me: null, meta: null });
-      else if (e.code === 'password_change_required' || e.code === 'mfa_setup_required') setState((s) => ({ ...s, phase: 'setup' }));
+      if ((e as ApiError).mfa) setState({ phase: 'mfa', me: null, meta: null });
+      else if ((e as ApiError).code === 'password_change_required' || (e as ApiError).code === 'mfa_setup_required') setState((s) => ({ ...s, phase: 'setup' }));
       else setState({ phase: 'login', me: null, meta: null });
     }
   }, []);
@@ -52,7 +73,8 @@ export default function App() {
 
   const logout = async () => { await post('/api/auth/logout').catch(() => {}); setState({ phase: 'login', me: null, meta: null }); nav('/'); };
 
-  const ctx = useMemo(() => ({ ...state, reload: load, logout }), [state, load]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Cast: ctx is only provided below once phase is 'ready', when me and meta are loaded.
+  const ctx = useMemo(() => ({ ...state, reload: load, logout }) as AppContextValue, [state, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.phase === 'loading') return <Spinner />;
   if (state.phase === 'login') return <Login onDone={load} />;
@@ -102,12 +124,12 @@ function IdleWatch() {
   return null;
 }
 
-function Shell({ children }) {
+function Shell({ children }: { children?: ReactNode }) {
   const { me, meta, logout } = useApp();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   const groups = useMemo(() => {
-    const g = {};
+    const g: Record<string, ModuleMeta[]> = {};
     meta.modules.forEach((m) => { (g[m.group] ||= []).push(m); });
     return g;
   }, [meta]);
@@ -158,8 +180,8 @@ function Crumbs() {
   const loc = useLocation();
   const { meta } = useApp();
   const parts = loc.pathname.split('/').filter(Boolean);
-  const label = { media: 'Media library', enquiries: 'Enquiries', users: 'Users', roles: 'Roles', audit: 'Audit log', settings: 'Settings', account: 'Account' };
-  let items = [['/', 'Dashboard']];
+  const label: Record<string, string> = { media: 'Media library', enquiries: 'Enquiries', users: 'Users', roles: 'Roles', audit: 'Audit log', settings: 'Settings', account: 'Account' };
+  let items: [string, string][] = [['/', 'Dashboard']];
   if (parts[0] === 'content') {
     const m = meta.modules.find((x) => x.key === parts[1]);
     items.push([`/content/${parts[1]}`, m?.label || parts[1]]);

@@ -10,7 +10,7 @@ export default function Account() {
   const [pw, setPw] = useState(false);
   const [mfa, setMfa] = useState(false);
   const [code, setCode] = useState('');
-  const disable = async () => { try { await post('/api/auth/mfa/disable', { code }); toast('Two-factor authentication turned off', 'ok'); setCode(''); reload(); } catch (e) { toast(e.message, 'err'); } };
+  const disable = async () => { try { await post('/api/auth/mfa/disable', { code }); toast('Two-factor authentication turned off', 'ok'); setCode(''); reload(); } catch (e) { toast((e as Error).message, 'err'); } };
   return (
     <>
       <div className="page-head"><div><div className="eyebrow">Your account</div><h1>{me.user.name}</h1><p>{me.user.email} · {me.user.roleLabel} · last sign-in {fmtDate(me.user.lastLoginAt, true)}</p></div></div>

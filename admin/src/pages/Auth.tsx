@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent, ReactNode } from 'react';
 import { post } from '../api.js';
 import Logo from '../Logo.jsx';
 import { L } from '../ui.jsx';
+import type { Me } from '../types';
+
+/** Response of POST /api/auth/mfa/setup. */
+interface MfaSetupInfo { qr: string; secret: string }
 
 // Cursor-reactive dotted globe drawn on a 2D canvas (lightweight, no WebGL).
 function GlobeArt() {
-  const ref = useRef(null);
+  const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const cv = ref.current; const ctx = cv.getContext('2d');
+    const cv = ref.current!; const ctx = cv.getContext('2d')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let w, h, dpr, raf; let rot = 0; const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
-    const N = 900; const pts = [];
+    let w: number, h: number, dpr: number, raf: number; let rot = 0; const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const N = 900; const pts: [number, number, number][] = [];
     for (let i = 0; i < N; i++) { // fibonacci sphere
       const y = 1 - (i / (N - 1)) * 2; const r = Math.sqrt(1 - y * y); const th = Math.PI * (3 - Math.sqrt(5)) * i;
       pts.push([Math.cos(th) * r, y, Math.sin(th) * r]);
     }
     const resize = () => { dpr = Math.min(devicePixelRatio, 2); w = cv.clientWidth; h = cv.clientHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    const move = (e) => { const b = cv.getBoundingClientRect(); mouse.tx = ((e.clientX - b.left) / b.width - 0.5) * 2; mouse.ty = ((e.clientY - b.top) / b.height - 0.5) * 2; };
+    const move = (e: PointerEvent) => { const b = cv.getBoundingClientRect(); mouse.tx = ((e.clientX - b.left) / b.width - 0.5) * 2; mouse.ty = ((e.clientY - b.top) / b.height - 0.5) * 2; };
     const draw = () => {
       mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
       if (!reduce) rot += 0.0022;
@@ -43,7 +48,7 @@ function GlobeArt() {
   return <canvas ref={ref} aria-hidden="true" />;
 }
 
-function AuthLayout({ children }) {
+function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="auth">
       <div className="auth-art">
@@ -60,17 +65,17 @@ function AuthLayout({ children }) {
   );
 }
 
-const Err = ({ e }) => (e ? <div className="alert bad mb"><L.AlertTriangle /><span>{e}</span></div> : null);
+const Err = ({ e }: { e: string }) => (e ? <div className="alert bad mb"><L.AlertTriangle /><span>{e}</span></div> : null);
 
-export function Login({ onDone }) {
+export function Login({ onDone }: { onDone: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { await post('/api/auth/login', { email, password }); onDone(); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    try { await post('/api/auth/login', { email, password }); onDone(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
   return (
     <AuthLayout>
@@ -94,13 +99,13 @@ export function Login({ onDone }) {
   );
 }
 
-export function MfaVerify({ onDone, onCancel }) {
+export function MfaVerify({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { await post('/api/auth/mfa/verify', { code }); onDone(); } catch (x) { setErr(x.message); setCode(''); } finally { setBusy(false); }
+    try { await post('/api/auth/mfa/verify', { code }); onDone(); } catch (x) { setErr((x as Error).message); setCode(''); } finally { setBusy(false); }
   };
   return (
     <AuthLayout>
@@ -117,17 +122,17 @@ export function MfaVerify({ onDone, onCancel }) {
   );
 }
 
-export function PasswordForm({ onDone, submitLabel = 'Update password' }) {
+export function PasswordForm({ onDone, submitLabel = 'Update password' }: { onDone: () => void; submitLabel?: string }) {
   const [f, setF] = useState({ current: '', next: '', confirm: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
-  const rules = [[f.next.length >= 12, '12+ characters'], [/[a-z]/.test(f.next) && /[A-Z]/.test(f.next), 'Upper & lower case'], [/\d/.test(f.next), 'A number'], [/[^A-Za-z0-9]/.test(f.next), 'A symbol']];
+  const rules: [boolean, string][] = [[f.next.length >= 12, '12+ characters'], [/[a-z]/.test(f.next) && /[A-Z]/.test(f.next), 'Upper & lower case'], [/\d/.test(f.next), 'A number'], [/[^A-Za-z0-9]/.test(f.next), 'A symbol']];
   const ok = rules.every((r) => r[0]) && f.next === f.confirm && f.current;
-  const submit = async (e) => {
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setBusy(true); setErr('');
-    try { await post('/api/auth/password', { current: f.current, next: f.next }); onDone(); } catch (x) { setErr(x.message); } finally { setBusy(false); }
+    try { await post('/api/auth/password', { current: f.current, next: f.next }); onDone(); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const set = (k: keyof typeof f) => (e: ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
   return (
     <form onSubmit={submit}>
       <Err e={err} />
@@ -142,14 +147,14 @@ export function PasswordForm({ onDone, submitLabel = 'Update password' }) {
   );
 }
 
-export function MfaSetup({ onDone }) {
-  const [setup, setSetup] = useState(null);
+export function MfaSetup({ onDone }: { onDone: () => void }) {
+  const [setup, setSetup] = useState<MfaSetupInfo | null>(null);
   const [code, setCode] = useState('');
   const [err, setErr] = useState('');
-  useEffect(() => { post('/api/auth/mfa/setup').then(setSetup).catch((x) => setErr(x.message)); }, []);
-  const submit = async (e) => {
+  useEffect(() => { post<MfaSetupInfo>('/api/auth/mfa/setup').then(setSetup).catch((x: Error) => setErr(x.message)); }, []);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault(); setErr('');
-    try { await post('/api/auth/mfa/enable', { code }); onDone(); } catch (x) { setErr(x.message); }
+    try { await post('/api/auth/mfa/enable', { code }); onDone(); } catch (x) { setErr((x as Error).message); }
   };
   return (
     <form onSubmit={submit}>
@@ -166,7 +171,7 @@ export function MfaSetup({ onDone }) {
   );
 }
 
-export function ForcedSetup({ me, onDone, onCancel }) {
+export function ForcedSetup({ me, onDone, onCancel }: { me: Me | null; onDone: () => void; onCancel: () => void }) {
   const step = me?.mustChangePassword ? 'password' : 'mfa';
   return (
     <AuthLayout>

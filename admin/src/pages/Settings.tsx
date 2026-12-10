@@ -1,29 +1,46 @@
 import { useState } from 'react';
 import { get, put, fmtDate } from '../api.js';
+import type { ApiError } from '../api.js';
 import { useApp } from '../App.jsx';
 import { MediaField } from '../fields.jsx';
 import { Badge, L, Spinner, useAsync, useToast } from '../ui.jsx';
+import type { FieldErrors } from '../types';
 
-const GROUP_LABEL = { site: 'Site identity', contact: 'Official contact details', social: 'Social links', seo: 'SEO defaults', hero: 'Hero slider behaviour', home: 'Homepage text', pages: 'Page header photos', modules: 'Modules', forms: 'Forms & notifications', security: 'Security', theme: 'Theme' };
+/** A setting's stored jsonb value: string, number, boolean, string list or media id depending on its type. */
+type SettingValue = any; // genuinely loose JSON, shape depends on SettingRow.type
+
+/** A row of site_settings (GET /api/admin/settings). */
+interface SettingRow {
+  key: string; value: SettingValue; grp: string; label: string; type: string;
+  help: string | null; sensitive: boolean; sort_order: number; updated_at: string;
+}
+
+/** A row of email_outbox (GET /api/admin/outbox). */
+interface OutboxRow {
+  id: number; to_addr: string; subject: string; status: string; error: string | null;
+  attempts: number; related: string | null; created_at: string; sent_at: string | null;
+}
+
+const GROUP_LABEL: Record<string, string> = { site: 'Site identity', contact: 'Official contact details', social: 'Social links', seo: 'SEO defaults', hero: 'Hero slider behaviour', home: 'Homepage text', pages: 'Page header photos', modules: 'Modules', forms: 'Forms & notifications', security: 'Security', theme: 'Theme' };
 
 export default function Settings() {
   const { meta } = useApp();
   const can = meta.can.settings;
   const toast = useToast();
-  const { data, loading, reload } = useAsync(() => get('/api/admin/settings'), []);
-  const outbox = useAsync(() => get('/api/admin/outbox'), []);
-  const [vals, setVals] = useState({});
-  const [errors, setErrors] = useState({});
+  const { data, loading, reload } = useAsync(() => get<{ items: SettingRow[] }>('/api/admin/settings'), []);
+  const outbox = useAsync(() => get<{ items: OutboxRow[] }>('/api/admin/outbox'), []);
+  const [vals, setVals] = useState<Record<string, SettingValue>>({});
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [tab, setTab] = useState('site');
   if (loading && !data) return <Spinner />;
-  const groups = [...new Set(data.items.map((s) => s.grp))];
-  const v = (s) => (s.key in vals ? vals[s.key] : s.value);
-  const set = (k) => (x) => setVals({ ...vals, [k]: x });
+  const groups = [...new Set(data!.items.map((s) => s.grp))];
+  const v = (s: SettingRow) => (s.key in vals ? vals[s.key] : s.value);
+  const set = (k: string) => (x: SettingValue) => setVals({ ...vals, [k]: x });
   const save = async () => {
     setErrors({});
-    try { await put('/api/admin/settings', { values: vals }); setVals({}); toast('Settings saved and the website refreshed', 'ok'); reload(); } catch (e) { setErrors(e.errors || {}); toast(e.message, 'err'); }
+    try { await put('/api/admin/settings', { values: vals }); setVals({}); toast('Settings saved and the website refreshed', 'ok'); reload(); } catch (e) { setErrors((e as ApiError).errors || {}); toast((e as ApiError).message, 'err'); }
   };
-  const input = (s) => {
+  const input = (s: SettingRow) => {
     const val = v(s);
     const dis = !can.edit;
     switch (s.type) {
@@ -61,7 +78,7 @@ export default function Settings() {
           ) : (
             <>
               <div className="section-title">{GROUP_LABEL[tab] || tab}</div>
-              {data.items.filter((s) => s.grp === tab).map((s) => (
+              {data!.items.filter((s) => s.grp === tab).map((s) => (
                 <div key={s.key} className={`field ${errors[s.key] ? 'has-err' : ''}`}>
                   <label>{s.label}{s.sensitive && <L.Lock size={13} color="var(--muted)" />}</label>
                   {input(s)}

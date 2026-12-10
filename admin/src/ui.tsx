@@ -1,20 +1,32 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import type { DependencyList, ReactNode } from 'react';
 import * as L from 'lucide-react';
+import type { LucideIcon, LucideProps } from 'lucide-react';
+import type { MediaAsset } from './types';
 
-export const ICONS = {
+export const ICONS: Record<string, LucideIcon> = {
   layers: L.Layers, chart: L.BarChart3, file: L.FileText, flag: L.Flag, users: L.Users, factory: L.Factory, pin: L.MapPin, building: L.Building2,
   cog: L.Cog, grid: L.LayoutGrid, shirt: L.Shirt, folder: L.Folder, spark: L.Sparkles, handshake: L.Handshake, badge: L.BadgeCheck, trophy: L.Trophy,
   leaf: L.Leaf, lock: L.Lock, tag: L.Tag, news: L.Newspaper, play: L.PlayCircle, download: L.Download, briefcase: L.Briefcase, menu: L.Menu,
   redirect: L.CornerUpRight, dashboard: L.LayoutDashboard, media: L.Images, inbox: L.Inbox, user: L.UserCog, shield: L.ShieldCheck, history: L.History, settings: L.Settings2,
 };
-export const Icon = ({ name, ...p }) => { const C = ICONS[name] || L.Circle; return <C {...p} />; };
+export interface IconProps extends LucideProps {
+  /** Key of ICONS; unknown or missing names render a circle */
+  name?: string;
+}
+export const Icon = ({ name, ...p }: IconProps) => { const C = (name && ICONS[name]) || L.Circle; return <C {...p} />; };
 export { L };
 
 // ── Toasts ────────────────────────────────────────────────────────────────
-const ToastCtx = createContext(() => {});
-export function ToastProvider({ children }) {
-  const [items, setItems] = useState([]);
-  const push = useCallback((msg, kind = 'info') => {
+export type ToastKind = 'info' | 'ok' | 'err';
+export type ToastFn = (msg: ReactNode, kind?: ToastKind) => void;
+interface ToastItem { id: string; msg: ReactNode; kind: ToastKind }
+export interface ProviderProps { children?: ReactNode }
+
+const ToastCtx = createContext<ToastFn>(() => {});
+export function ToastProvider({ children }: ProviderProps) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const push = useCallback<ToastFn>((msg, kind = 'info') => {
     const id = Math.random().toString(36).slice(2);
     setItems((x) => [...x, { id, msg, kind }]);
     setTimeout(() => setItems((x) => x.filter((t) => t.id !== id)), kind === 'err' ? 7000 : 3800);
@@ -35,13 +47,20 @@ export function ToastProvider({ children }) {
 export const useToast = () => useContext(ToastCtx);
 
 // ── Modal / confirm ───────────────────────────────────────────────────────
-export function Modal({ title, onClose, children, footer, wide }) {
-  const ref = useRef(null);
+export interface ModalProps {
+  title?: string;
+  onClose?: () => void;
+  children?: ReactNode;
+  footer?: ReactNode;
+  wide?: boolean;
+}
+export function Modal({ title, onClose, children, footer, wide }: ModalProps) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const k = (e) => e.key === 'Escape' && onClose?.();
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose?.();
     document.addEventListener('keydown', k);
-    const prev = document.activeElement;
-    ref.current?.querySelector('input, select, textarea, button:not(.x)')?.focus();
+    const prev = document.activeElement as HTMLElement | null;
+    ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not(.x)')?.focus();
     return () => { document.removeEventListener('keydown', k); prev?.focus?.(); };
   }, [onClose]);
   return (
@@ -55,11 +74,21 @@ export function Modal({ title, onClose, children, footer, wide }) {
   );
 }
 
-const ConfirmCtx = createContext(async () => false);
-export function ConfirmProvider({ children }) {
-  const [state, setState] = useState(null);
-  const confirm = useCallback((opts) => new Promise((resolve) => setState({ ...opts, resolve })), []);
-  const close = (v) => { state?.resolve(v); setState(null); };
+export interface ConfirmOptions {
+  title?: string;
+  message?: ReactNode;
+  /** Confirm button label */
+  confirm?: string;
+  danger?: boolean;
+}
+export type ConfirmFn = (opts: ConfirmOptions) => Promise<boolean>;
+interface ConfirmState extends ConfirmOptions { resolve: (v: boolean) => void }
+
+const ConfirmCtx = createContext<ConfirmFn>(async () => false);
+export function ConfirmProvider({ children }: ProviderProps) {
+  const [state, setState] = useState<ConfirmState | null>(null);
+  const confirm = useCallback<ConfirmFn>((opts) => new Promise<boolean>((resolve) => setState({ ...opts, resolve })), []);
+  const close = (v: boolean) => { state?.resolve(v); setState(null); };
   return (
     <ConfirmCtx.Provider value={confirm}>
       {children}
@@ -75,13 +104,29 @@ export function ConfirmProvider({ children }) {
 export const useConfirm = () => useContext(ConfirmCtx);
 
 // ── Small pieces ──────────────────────────────────────────────────────────
-export const Badge = ({ s, children }) => <span className={`badge ${s || ''}`}>{children || String(s || '').replace(/_/g, ' ')}</span>;
+export interface BadgeProps {
+  /** Status/kind; becomes a class name and the default label */
+  s?: string | null;
+  children?: ReactNode;
+}
+export const Badge = ({ s, children }: BadgeProps) => <span className={`badge ${s || ''}`}>{children || String(s || '').replace(/_/g, ' ')}</span>;
 export const Spinner = () => <div className="loading"><div className="spin" /></div>;
-export const Empty = ({ icon = 'folder', title = 'Nothing here yet', children }) => (
+export interface EmptyProps {
+  icon?: string;
+  title?: ReactNode;
+  children?: ReactNode;
+}
+export const Empty = ({ icon = 'folder', title = 'Nothing here yet', children }: EmptyProps) => (
   <div className="empty"><Icon name={icon} /><div style={{ fontWeight: 700, color: 'var(--ink)' }}>{title}</div>{children && <div className="small" style={{ marginTop: 4 }}>{children}</div>}</div>
 );
 
-export function Pager({ page, pageSize, total, onPage }) {
+export interface PagerProps {
+  page: number;
+  pageSize: number;
+  total: number;
+  onPage: (page: number) => void;
+}
+export function Pager({ page, pageSize, total, onPage }: PagerProps) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <div className="pager">
@@ -95,8 +140,17 @@ export function Pager({ page, pageSize, total, onPage }) {
   );
 }
 
-export function useAsync(fn, deps) {
-  const [state, setState] = useState({ loading: true, data: null, error: null });
+export interface AsyncState<T> {
+  loading: boolean;
+  data: T | null;
+  error: Error | null;
+}
+export interface AsyncResult<T> extends AsyncState<T> {
+  reload: () => void;
+  setData: (d: T | null | ((prev: T | null) => T | null)) => void;
+}
+export function useAsync<T = any>(fn: () => Promise<T>, deps: DependencyList): AsyncResult<T> {
+  const [state, setState] = useState<AsyncState<T>>({ loading: true, data: null, error: null });
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
@@ -105,15 +159,18 @@ export function useAsync(fn, deps) {
       .catch((error) => live && setState({ loading: false, data: null, error }));
     return () => { live = false; };
   }, [...deps, tick]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ...state, reload: () => setTick((t) => t + 1), setData: (d) => setState((s) => ({ ...s, data: typeof d === 'function' ? d(s.data) : d })) };
+  return { ...state, reload: () => setTick((t) => t + 1), setData: (d) => setState((s) => ({ ...s, data: typeof d === 'function' ? (d as (prev: T | null) => T | null)(s.data) : d })) };
 }
 
-export function useDebounced(value, ms = 300) {
+export function useDebounced<T>(value: T, ms = 300): T {
   const [v, setV] = useState(value);
   useEffect(() => { const t = setTimeout(() => setV(value), ms); return () => clearTimeout(t); }, [value, ms]);
   return v;
 }
 
-export const initials = (n) => String(n || '?').split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+export const initials = (n: string | null | undefined) => String(n || '?').split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
 
-export const mediaUrl = (m, w = 480) => (m ? (m.variants?.[w] || m.variants?.[960] || m.path) : null);
+type MediaLike = Pick<MediaAsset, 'path' | 'variants'>;
+export function mediaUrl(m: MediaLike, w?: number): string;
+export function mediaUrl(m: MediaLike | null | undefined, w?: number): string | null;
+export function mediaUrl(m: MediaLike | null | undefined, w = 480): string | null { return m ? (m.variants?.[w] || m.variants?.[960] || m.path) : null; }

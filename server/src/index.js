@@ -76,7 +76,7 @@ async function mountAdmin() {
     app.get(/^\/(?!api|uploads).*/, (req, res) => res.sendFile(path.join(dist, 'index.html')));
   } else {
     const { createServer } = await import('vite');
-    const vite = await createServer({ root: config.adminDir, configFile: path.join(config.adminDir, 'vite.config.js'), server: { middlewareMode: true, hmr: { port: 35010 } }, appType: 'spa' });
+    const vite = await createServer({ root: config.adminDir, configFile: path.join(config.adminDir, 'vite.config.ts'), server: { middlewareMode: true, hmr: { port: 35010 } }, appType: 'spa' });
     app.use(vite.middlewares);
   }
 }

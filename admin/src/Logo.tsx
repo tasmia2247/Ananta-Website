@@ -1,10 +1,19 @@
 // Vector redraw of the Ananta Companies logo: perforated "stamp" with a dashed
 // wire globe, plus the condensed monoline ANANTA wordmark.
-const holes = [];
+const holes: [number, number][] = [];
 for (let i = 2; i <= 38; i += 4) holes.push([i, 0], [i, 40]);
 for (let i = 6; i <= 34; i += 4) holes.push([0, i], [40, i]);
 
-export function Mark({ size = 40, globe = '#CFE2F0', fill = '#3A7096', id = 'm' }) {
+export interface MarkProps {
+  size?: number;
+  /** Globe stroke colour */
+  globe?: string;
+  /** Stamp fill colour */
+  fill?: string;
+  /** Unique suffix for the SVG mask id */
+  id?: string;
+}
+export function Mark({ size = 40, globe = '#CFE2F0', fill = '#3A7096', id = 'm' }: MarkProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
       <defs>
@@ -23,9 +32,13 @@ export function Mark({ size = 40, globe = '#CFE2F0', fill = '#3A7096', id = 'm' 
   );
 }
 
-const arch = (x, bar) => `M${x + 2} 40V9.5a4.5 4.5 0 0 1 9 0V40${bar ? `M${x + 2} 23h9` : ''}`;
+const arch = (x: number, bar: boolean) => `M${x + 2} 40V9.5a4.5 4.5 0 0 1 9 0V40${bar ? `M${x + 2} 23h9` : ''}`;
 
-export function Wordmark({ color = '#4A4A4A', height = 22 }) {
+export interface WordmarkProps {
+  color?: string;
+  height?: number;
+}
+export function Wordmark({ color = '#4A4A4A', height = 22 }: WordmarkProps) {
   const d = [arch(0, true), arch(22, false), arch(44, true), arch(66, false), 'M88 5h13M94.5 5v35', arch(110, true)].join('');
   return (
     <svg height={height} viewBox="0 -1 124 42" aria-hidden="true">
@@ -34,7 +47,15 @@ export function Wordmark({ color = '#4A4A4A', height = 22 }) {
   );
 }
 
-export default function Logo({ tone = 'dark', height = 30, showWord = true, id = 'logo' }) {
+export interface LogoProps {
+  /** Background the logo sits on: 'dark' uses a light wordmark */
+  tone?: 'dark' | 'light';
+  height?: number;
+  showWord?: boolean;
+  /** Unique suffix for the SVG mask id */
+  id?: string;
+}
+export default function Logo({ tone = 'dark', height = 30, showWord = true, id = 'logo' }: LogoProps) {
   const word = tone === 'dark' ? '#E9EEF2' : '#4A4A4A';
   return (
     <span className="logo" style={{ display: 'inline-flex', alignItems: 'center', gap: height * 0.32 }} role="img" aria-label="Ananta">

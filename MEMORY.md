@@ -77,7 +77,7 @@ Run it inside `web/`, then delete `.next-check`.
 
 ## 5. Brand and design system
 
-- **Logo:** a perforated square "stamp" in steel blue with a dashed wire globe, next to the condensed monoline **ANANTA** wordmark. It is redrawn as an SVG in `admin/src/Logo.jsx`, copied to `web/components/Logo.tsx`, and exports `Mark`, `Wordmark` and `Logo`.
+- **Logo:** a perforated square "stamp" in steel blue with a dashed wire globe, next to the condensed monoline **ANANTA** wordmark. It is redrawn as an SVG in `admin/src/Logo.tsx`, copied to `web/components/Logo.tsx`, and exports `Mark`, `Wordmark` and `Logo`.
 - **Palette:**
 
   | Name | Hex |
@@ -464,7 +464,7 @@ Run it inside `web/`, then delete `.next-check`.
 - Body text still comes from Admin → Pages → About; editing it re-splits chapters automatically.
 
 ## Wordmark T fix (2026-12-09)
-- The T in the ANANTA wordmark was 3 units taller than the A/N arches (path started at y=2). Now `M88 5h13M94.5 5v35` in web/components/Logo.tsx, web/components/Footer.tsx and admin/src/Logo.jsx (admin rebuilt). Keep all three copies in sync.
+- The T in the ANANTA wordmark was 3 units taller than the A/N arches (path started at y=2). Now `M88 5h13M94.5 5v35` in web/components/Logo.tsx, web/components/Footer.tsx and admin/src/Logo.tsx (admin rebuilt). Keep all three copies in sync.
 
 ## Home hero v3 — zoom-then-change slideshow (2026-12-09)
 - Inspired by ananta-bd.com (Revolution slider: Ken Burns zoom → next photo, round thumbs on the right). Uses only the user's own campaign images.
@@ -549,4 +549,6 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Shared types: `lib/types.ts` adds `PageProps<P>` (params/searchParams are promises; `searchParams` values are `string | undefined`), `Query`, and `ItemResult<T>` (getItem returns `{ item, related }`, `related.more` for news/products). `Site.heroes` is a map of page -> Media. `Product.gallery` is `Media[]`.
 - `web/types/global.d.ts` lets inline styles use CSS custom properties (`style={{ '--tint': x }}`). `window.__lenis` is declared once, in `components/SmoothScroll.tsx`; do not declare it again.
 - Production build check without touching the running dev server: `NEXT_DIST_DIR=.next-check npx next build` in `web/`. Next then rewrites `tsconfig.json` (adds `.next-check/types`) and `next-env.d.ts` (points at `.next-check`): restore both afterwards (`git checkout -- web/tsconfig.json`, and set the reference back to `./.next/types/routes.d.ts`).
-- Still JavaScript: admin (Vite, `admin/src/*.jsx`) and the server (Express, `server/src`, needs `tsx` or a build step).
+- Step 3 (same day): the admin panel is TypeScript too. `admin/tsconfig.json` (strict, `types: ["vite/client"]`), every `admin/src` file is .ts/.tsx, `vite.config.ts` (server/src/index.js points Vite middleware at it), `index.html` loads `/src/main.tsx`. `npm run build -w admin` now runs `tsc -p . && vite build`, so type errors stop the build; `npm run typecheck -w admin` checks only.
+- Admin shared types live in `admin/src/types.ts` (Me, Meta, ModuleMeta, FieldDef, ContentRecord, ListResult with `pageSize`, MediaAsset, Reference, FieldErrors, MediaPickerModalProps). `get<T>()`/`post<T>()` etc. in `admin/src/api.ts` and `useAsync<T>()` in `ui.tsx` are generic. `useApp()` returns a non-null `AppContextValue`.
+- Still JavaScript: the server (Express, `server/src`, needs `tsx` or a build step).

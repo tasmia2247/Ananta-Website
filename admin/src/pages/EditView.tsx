@@ -1,11 +1,26 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { get, post, put, del, fmtDate, timeAgo } from '../api.js';
+import type { ApiError } from '../api.js';
 import { useApp } from '../App.jsx';
 import { Field, invalidateOptions } from '../fields.jsx';
+import type { FieldValue } from '../fields.jsx';
 import { Badge, Empty, L, Modal, Spinner, useConfirm, useToast } from '../ui.jsx';
+import type { ContentRecord, FieldDef, ModuleMeta, Reference } from '../types';
 
-const GOV_DEFAULT = (mod) => Object.fromEntries(mod.fields.filter((f) => f.default !== undefined).map((f) => [f.name, f.default]));
+/** The record being edited: a new one has no id until its first save. */
+type Draft = Partial<ContentRecord>;
+
+/** Revision list entry (GET /api/admin/content/:module/:id → revisions). */
+interface RevisionSummary { id: number; created_at: string; by: string | null }
+
+/** A full revision (GET /api/admin/content/:module/:id/revisions/:rev). */
+interface Revision { id: number; module: string; record_id: number; data: Record<string, FieldValue>; created_by: number | null; created_at: string }
+
+/** GET /api/admin/content/:module/:id */
+interface RecordDetail { item: ContentRecord; revisions: RevisionSummary[]; references: Reference[] }
+
+const GOV_DEFAULT = (mod: ModuleMeta) => Object.fromEntries(mod.fields.filter((f) => f.default !== undefined).map((f) => [f.name, f.default]));
 
 export default function EditView() {
   const { module, id } = useParams();
@@ -15,23 +30,24 @@ export default function EditView() {
   const nav = useNavigate();
   const toast = useToast();
   const confirm = useConfirm();
-  const [rec, setRec] = useState(null);
-  const [orig, setOrig] = useState(null);
-  const [extra, setExtra] = useState({ revisions: [], references: [] });
-  const [errors, setErrors] = useState({});
+  const [rec, setRec] = useState<Draft | null>(null);
+  const [orig, setOrig] = useState<Draft | null>(null);
+  const [extra, setExtra] = useState<{ revisions: RevisionSummary[]; references: Reference[] }>({ revisions: [], references: [] });
+  const [errors, setErrors] = useState<Record<string, string | null>>({});
   const [busy, setBusy] = useState(false);
-  const [rev, setRev] = useState(null);
-  const [refsErr, setRefsErr] = useState(null);
+  const [rev, setRev] = useState<Revision | null>(null);
+  const [refsErr, setRefsErr] = useState<{ msg: string; refs: Reference[] } | null>(null);
 
   useEffect(() => {
     if (!mod) return;
     setErrors({});
-    if (isNew) { const r = { ...GOV_DEFAULT(mod), status: 'draft' }; setRec(r); setOrig(r); return; }
-    get(`/api/admin/content/${module}/${id}`).then((d) => { setRec(d.item); setOrig(d.item); setExtra({ revisions: d.revisions, references: d.references }); })
+    if (isNew) { const r: Draft = { ...GOV_DEFAULT(mod), status: 'draft' }; setRec(r); setOrig(r); return; }
+    get<RecordDetail>(`/api/admin/content/${module}/${id}`).then((d) => { setRec(d.item); setOrig(d.item); setExtra({ revisions: d.revisions, references: d.references }); })
       .catch((e) => { toast(e.message, 'err'); nav(`/content/${module}`); });
   }, [module, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const dirty = useMemo(() => rec && orig && JSON.stringify(rec) !== JSON.stringify(orig), [rec, orig]);
+  // null (nothing loaded yet) is only ever used as "not dirty"
+  const dirty = useMemo(() => (rec && orig && JSON.stringify(rec) !== JSON.stringify(orig)) as boolean, [rec, orig]);
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && !busy && currentLocation.pathname !== nextLocation.pathname);
   useEffect(() => {
     if (blocker.state === 'blocked') {
@@ -39,7 +55,7 @@ export default function EditView() {
     }
   }, [blocker.state]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const h = (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
+    const h = (e: BeforeUnloadEvent) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } };
     window.addEventListener('beforeunload', h);
     return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
@@ -48,58 +64,58 @@ export default function EditView() {
   if (!rec) return <Spinner />;
 
   const canEdit = isNew ? mod.can.create : mod.can.edit;
-  const set = (k) => (v) => { setRec((r) => ({ ...r, [k]: v })); if (errors[k]) setErrors((e) => ({ ...e, [k]: null })); };
-  const groups = {};
+  const set = (k: string) => (v: FieldValue) => { setRec((r) => ({ ...r, [k]: v })); if (errors[k]) setErrors((e) => ({ ...e, [k]: null })); };
+  const groups: Record<string, FieldDef[]> = {};
   mod.fields.filter((f) => !f.readonly || !isNew).forEach((f) => { (groups[f.group || 'Content'] ||= []).push(f); });
 
-  const payload = (status) => {
-    const out = {};
+  const payload = (status?: string) => {
+    const out: Record<string, FieldValue> = {};
     mod.fields.forEach((f) => { if (!f.readonly && f.editable !== false) out[f.name] = rec[f.name] ?? null; });
     out.owner = rec.owner || null; out.review_date = rec.review_date || null;
     if (status) out.status = status;
-    if (!isNew) out._updated_at = orig.updated_at;
+    if (!isNew) out._updated_at = orig!.updated_at;
     return out;
   };
 
-  const save = async (status) => {
+  const save = async (status?: string) => {
     setBusy(true); setErrors({});
     try {
-      const r = isNew ? await post(`/api/admin/content/${module}`, payload(status || 'draft')) : await put(`/api/admin/content/${module}/${id}`, payload(status));
-      invalidateOptions(module);
+      const r = isNew ? await post<{ item: ContentRecord }>(`/api/admin/content/${module}`, payload(status || 'draft')) : await put<{ item: ContentRecord }>(`/api/admin/content/${module}/${id}`, payload(status));
+      invalidateOptions(module!);
       setOrig(r.item); setRec(r.item);
       toast(status === 'published' ? 'Published to the website' : status === 'pending' ? 'Submitted for review' : 'Saved', 'ok');
       if (isNew) nav(`/content/${module}/${r.item.id}`, { replace: true });
-      else get(`/api/admin/content/${module}/${id}`).then((d) => setExtra({ revisions: d.revisions, references: d.references }));
+      else get<RecordDetail>(`/api/admin/content/${module}/${id}`).then((d) => setExtra({ revisions: d.revisions, references: d.references }));
     } catch (e) {
-      if (e.errors) { setErrors(e.errors); setTimeout(() => document.querySelector('.has-err')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }
-      toast(e.message, 'err');
+      if ((e as ApiError).errors) { setErrors((e as ApiError).errors!); setTimeout(() => document.querySelector('.has-err')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }
+      toast((e as ApiError).message, 'err');
     } finally { setBusy(false); }
   };
 
-  const setStatus = async (status) => {
+  const setStatus = async (status: string) => {
     if (dirty) return save(status);
     setBusy(true);
     try {
-      const r = await post(`/api/admin/content/${module}/${id}/status`, { status });
+      const r = await post<{ item: ContentRecord }>(`/api/admin/content/${module}/${id}/status`, { status });
       setRec(r.item); setOrig(r.item); toast(`Status: ${status}`, 'ok');
-    } catch (e) { if (e.errors) setErrors(e.errors); toast(e.message, 'err'); } finally { setBusy(false); }
+    } catch (e) { if ((e as ApiError).errors) setErrors((e as ApiError).errors!); toast((e as ApiError).message, 'err'); } finally { setBusy(false); }
   };
 
   const remove = async () => {
     if (!(await confirm({ title: `Delete “${rec[mod.titleField]}”?`, message: 'This permanently removes the record and its revision history. This cannot be undone.', confirm: 'Delete permanently', danger: true }))) return;
-    try { await del(`/api/admin/content/${module}/${id}`); setOrig(rec); toast('Deleted', 'ok'); invalidateOptions(module); nav(`/content/${module}`); } catch (e) {
-      if (e.references) setRefsErr({ msg: e.message, refs: e.references }); else toast(e.message, 'err');
+    try { await del(`/api/admin/content/${module}/${id}`); setOrig(rec); toast('Deleted', 'ok'); invalidateOptions(module!); nav(`/content/${module}`); } catch (e) {
+      if ((e as ApiError).references) setRefsErr({ msg: (e as ApiError).message, refs: (e as ApiError).references! }); else toast((e as ApiError).message, 'err');
     }
   };
 
   const preview = async () => {
-    try { const r = await post(`/api/admin/content/${module}/${id}/preview`); window.open(r.url, '_blank', 'noopener'); } catch (e) { toast(e.message, 'err'); }
+    try { const r = await post<{ url: string }>(`/api/admin/content/${module}/${id}/preview`); window.open(r.url, '_blank', 'noopener'); } catch (e) { toast((e as Error).message, 'err'); }
   };
-  const duplicate = async () => { try { const r = await post(`/api/admin/content/${module}/${id}/duplicate`); toast('Duplicated as draft', 'ok'); nav(`/content/${module}/${r.item.id}`); } catch (e) { toast(e.message, 'err'); } };
-  const openRev = async (r) => { try { setRev(await get(`/api/admin/content/${module}/${id}/revisions/${r.id}`)); } catch (e) { toast(e.message, 'err'); } };
+  const duplicate = async () => { try { const r = await post<{ item: ContentRecord }>(`/api/admin/content/${module}/${id}/duplicate`); toast('Duplicated as draft', 'ok'); nav(`/content/${module}/${r.item.id}`); } catch (e) { toast((e as Error).message, 'err'); } };
+  const openRev = async (r: RevisionSummary) => { try { setRev(await get<Revision>(`/api/admin/content/${module}/${id}/revisions/${r.id}`)); } catch (e) { toast((e as Error).message, 'err'); } };
   const restoreRev = async () => {
     if (!(await confirm({ title: 'Restore this revision?', message: 'The current version is kept in history, so you can undo this.', confirm: 'Restore' }))) return;
-    try { const r = await post(`/api/admin/content/${module}/${id}/revisions/${rev.id}/restore`); setRec(r.item); setOrig(r.item); setRev(null); toast('Revision restored', 'ok'); } catch (e) { toast(e.message, 'err'); }
+    try { const r = await post<{ item: ContentRecord }>(`/api/admin/content/${module}/${id}/revisions/${rev!.id}/restore`); setRec(r.item); setOrig(r.item); setRev(null); toast('Revision restored', 'ok'); } catch (e) { toast((e as Error).message, 'err'); }
   };
 
   const st = rec.status;

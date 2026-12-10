@@ -3,14 +3,21 @@ import { useSearchParams } from 'react-router-dom';
 import { get, qs, download, fmtDate } from '../api.js';
 import { useApp } from '../App.jsx';
 import { Empty, L, Pager, Spinner, useAsync } from '../ui.jsx';
+import type { ListResult } from '../types';
+
+/** A row of audit_logs as returned by GET /api/admin/audit (bigserial id arrives as a string). */
+interface AuditEntry {
+  id: string; created_at: string; user_email: string | null; action: string; module: string;
+  record_id: string | null; summary: string | null; ip: string | null; before: Record<string, unknown> | null; after: Record<string, unknown> | null;
+}
 
 export default function Audit() {
   const { meta } = useApp();
   const [sp, setSp] = useSearchParams();
   const p = Object.fromEntries(['module', 'action', 'user', 'from', 'to', 'page'].map((k) => [k, sp.get(k) || '']));
-  const set = (k, v) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); setSp(n, { replace: true }); };
-  const { data, loading } = useAsync(() => get(`/api/admin/audit${qs(p)}`), [sp.toString()]);
-  const [open, setOpen] = useState(null);
+  const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); setSp(n, { replace: true }); };
+  const { data, loading } = useAsync(() => get<ListResult<AuditEntry>>(`/api/admin/audit${qs(p)}`), [sp.toString()]);
+  const [open, setOpen] = useState<string | null>(null);
   const modules = ['auth', 'media', 'enquiries', 'users', 'roles', 'settings', ...meta.modules.map((m) => m.key)];
   return (
     <>
@@ -26,10 +33,10 @@ export default function Audit() {
           <input className="input sm" type="date" style={{ width: 'auto' }} value={p.from} onChange={(e) => set('from', e.target.value)} aria-label="From" />
           <input className="input sm" type="date" style={{ width: 'auto' }} value={p.to} onChange={(e) => set('to', e.target.value)} aria-label="To" />
         </div>
-        {loading && !data ? <Spinner /> : !data.items.length ? <Empty icon="history" title="No matching entries" /> : (
+        {loading && !data ? <Spinner /> : !data!.items.length ? <Empty icon="history" title="No matching entries" /> : (
           <div className="table-wrap"><table className="t">
             <thead><tr><th>When</th><th>User</th><th>Action</th><th>Module</th><th>Details</th><th>IP</th></tr></thead>
-            <tbody>{data.items.map((a) => (
+            <tbody>{data!.items.map((a) => (
               <Fragment key={a.id}>
                 <tr className={a.before || a.after ? 'clickable' : ''} onClick={() => (a.before || a.after) && setOpen(open === a.id ? null : a.id)}>
                   <td className="small" style={{ whiteSpace: 'nowrap' }}>{fmtDate(a.created_at, true)}</td>
@@ -47,7 +54,7 @@ export default function Audit() {
             ))}</tbody>
           </table></div>
         )}
-        {data && data.total > data.pageSize && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(x) => set('page', String(x))} />}
+        {data && data.total > data.pageSize && <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(x: number) => set('page', String(x))} />}
       </div>
     </>
   );

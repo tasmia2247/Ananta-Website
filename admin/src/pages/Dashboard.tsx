@@ -3,6 +3,22 @@ import { Link, useNavigate } from 'react-router-dom';
 import { get, fmtDate, timeAgo } from '../api.js';
 import { useApp } from '../App.jsx';
 import { Badge, Icon, L, Spinner, useAsync } from '../ui.jsx';
+import type { ContentStatus, Reference } from '../types';
+
+/** Per-module status counts: key/label/group plus one numeric entry per status present. */
+type ModuleCounts = { key: string; label: string; group: string } & Partial<Record<ContentStatus, number>>;
+
+/** Response of GET /api/admin/dashboard. */
+interface DashboardData {
+  counts: ModuleCounts[];
+  pendingApproval: (Reference & { updated_at: string })[];
+  expiring: { id: number; name: string; expiry_date: string; status: string }[];
+  reviewsDue: (Reference & { review_date: string })[];
+  enquiries: { new: number; open: number; period: number; byType: { type: string; n: number }[] } | null;
+  activity: { id: number; user_email: string | null; action: string; module: string; record_id: string | null; summary: string | null; created_at: string }[];
+  recent: (Reference & { status: ContentStatus; updated_at: string })[];
+  health: { failed_emails: number; queued_emails: number; failed_logins_24h: number } | null;
+}
 
 const hello = () => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; };
 
@@ -10,11 +26,11 @@ export default function Dashboard() {
   const { me, meta } = useApp();
   const [days, setDays] = useState(30);
   const nav = useNavigate();
-  const { data, loading } = useAsync(() => get(`/api/admin/dashboard?days=${days}`), [days]);
+  const { data, loading } = useAsync(() => get<DashboardData>(`/api/admin/dashboard?days=${days}`), [days]);
   if (loading && !data) return <Spinner />;
-  const d = data;
-  const total = (k) => d.counts.reduce((a, c) => a + (c[k] || 0), 0);
-  const mod = (k) => meta.modules.find((m) => m.key === k);
+  const d = data!;
+  const total = (k: ContentStatus) => d.counts.reduce((a, c) => a + (c[k] || 0), 0);
+  const mod = (k: string) => meta.modules.find((m) => m.key === k);
   return (
     <>
       <div className="page-head">
@@ -56,7 +72,7 @@ export default function Dashboard() {
                 <thead><tr><th>Module</th><th>Published</th><th>Draft</th><th>Pending</th><th style={{ width: '30%' }}>Mix</th></tr></thead>
                 <tbody>
                   {d.counts.filter((c) => Object.keys(c).length > 3).map((c) => {
-                    const sum = ['published', 'draft', 'pending', 'unpublished', 'archived'].reduce((a, k) => a + (c[k] || 0), 0) || 1;
+                    const sum = (['published', 'draft', 'pending', 'unpublished', 'archived'] as const).reduce((a, k) => a + (c[k] || 0), 0) || 1;
                     return (
                       <tr key={c.key} className="clickable" onClick={() => nav(`/content/${c.key}`)}>
                         <td className="title"><span className="row"><Icon name={mod(c.key)?.icon} size={16} color="var(--steel)" /> {c.label}</span></td>
@@ -112,10 +128,10 @@ export default function Dashboard() {
               ))}</ul></div>
             </div>
           )}
-          {d.enquiries?.byType?.length > 0 && (
+          {(d.enquiries?.byType?.length ?? 0) > 0 && (
             <div className="card">
               <div className="card-h"><L.Inbox size={18} /><h3>Enquiries by type</h3></div>
-              <div className="card-b">{d.enquiries.byType.map((t) => <div key={t.type} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}><span style={{ textTransform: 'capitalize' }}>{t.type}</span><b>{t.n}</b></div>)}</div>
+              <div className="card-b">{d.enquiries!.byType.map((t) => <div key={t.type} className="row" style={{ justifyContent: 'space-between', padding: '4px 0' }}><span style={{ textTransform: 'capitalize' }}>{t.type}</span><b>{t.n}</b></div>)}</div>
             </div>
           )}
           <div className="card">
