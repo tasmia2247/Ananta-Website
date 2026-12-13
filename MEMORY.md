@@ -565,11 +565,11 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 
 ## Home clients section: 3D fabric-card carousel (2026-12-13)
 - History: the logo marquees were replaced first by a free-flowing name wall (rejected: "onek hibijibi"), then by an even grid. The user then sent a reference image ("Our Buyers": navy and beige drape backdrop, fabric close-up cards in perspective, centre card lifted with a gold border, arrows top right, 3 pill dots) and asked for that style, with the logos kept exactly right.
-- Now  (BuyerWall.tsx was deleted), with CSS in the  block at the end of .
+- Now `web/components/home/BuyerCarousel.tsx` (BuyerWall.tsx was deleted), with CSS in the `.bc*` block at the end of `web/app/globals.css`.
 - Each card is a fabric photo with the buyer's REAL logo, unaltered, on a white-ringed plate. Buyers without an approved logo show their name in white bold text instead.
 - Arrows, clicking a side card, swipe/drag and the arrow keys move it. It steps on its own every 3.4s while in view, pausing under the pointer or focus, and not at all with reduced motion.
 - There is one pill per 8 brands, plus an "NN / 24 · name" counter and an "All clients" pill.
 - Side cards turn with their OUTER edges forward (like the reference). On phone the tilt is 5deg and the side cards are smaller.
-- Fabric backgrounds are 7 static files,  (600x800). They are cut by  (preview/apply, run from ) from u18/u19/u20 fabric-only panels: navy folds, navy over beige, beige/navy drape, jeans on a rail.
+- Fabric backgrounds are 7 static files, `web/public/images/buyers/fabric-01..07.jpg` (600x800). They are cut by `server/scripts/ananta-buyer-fabrics-2026-12.mjs` (preview/apply, run from `server/`) from u18/u19/u20 fabric-only panels: navy folds, navy over beige, beige/navy drape, jeans on a rail.
 - The jacket crops from u28 were dropped because they showed hands and a T-shirt.
--  still uses the old  tiles.
+- `/clients` still uses the old `.logo-cell` tiles.
