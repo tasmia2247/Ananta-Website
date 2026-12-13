@@ -563,8 +563,9 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - `web/components/Rail.tsx` has a `rows` mode: wrapping rails, each piece is a Link to its product with "<product_type>" + name under it, brushing past still swings them; the single-row scroller mode (drag, arrows, chosen piece caption) is kept but no page uses it now.
 - CSS: `.rail-sec.rows` block at the end of `web/app/globals.css` (each `.rail-item::before` draws its own stretch of bar so every line has a continuous rail). Desktop 1440 = 5 per line; phone = 2 per line.
 
-## Home clients section: brand wall (2026-12-13)
-- User asked to make the home buyer list "more modern and unique". The two logo marquees were replaced by `web/components/home/BuyerWall.tsx`: left sticky column (eyebrow, title from `home.clients_title`, big buyer count, "All clients" link), right a wall of all buyer names in large serif, each with a small number.
-- Desktop hover: the other names dim, the hovered one goes italic, and a 168px card floats after the cursor showing the logo (buyers with `display_mode = 'logo'` and a logo) or a navy "Made for <name>" label card (name-only buyers).
-- Touch screens (`hover: none`): no float; each name shows a small round logo chip instead.
+## Home clients section: index grid (2026-12-13)
+- User asked to make the home buyer list "more modern and unique". A first try (a free-flowing wall of large serif names with a floating logo) was rejected as too messy ("onek hibijibi"). Keep it tidy and even.
+- Now `web/components/home/BuyerWall.tsx`: a head row (eyebrow, title from `home.clients_title`, big buyer count, "All clients" link), then an even grid of numbered cells with thin rules: 6 columns on desktop, 4 under 1100px and 2 on phone. Each cell shows the brand name in the serif.
+- Desktop hover: the cell lightens, a steel line runs along the bottom, and the logo rises in above the name. Buyers without a logo, or not approved to show it (`display_mode` other than 'logo'), get a navy initials tile instead.
+- Touch screens: the logo or initials tile is always shown.
 - CSS: the `.bw*` block at the end of `web/app/globals.css`. `/clients` still uses the old `.logo-cell` tiles.
