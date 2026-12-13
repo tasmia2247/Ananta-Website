@@ -58,7 +58,7 @@ export default async function Home({ searchParams }: PageProps) {
   // Fixed order: denim, then woven; any other category follows.
   const MAT: Record<string, string> = { woven: 'Woven', knit: 'Knit', denim: 'Denim', other: 'Apparel' };
   const SC_ORDER = ['denim', 'woven'];
-  const showcase = (() => {
+  const categoryCards = (() => {
     const cats = (home?.categories || []).filter((c) => c.media?.url);
     const rank = (c: Entry) => { const i = SC_ORDER.indexOf(c.slug ?? ''); return i < 0 ? 99 : i; };
     const seen = new Set();
@@ -66,6 +66,16 @@ export default async function Home({ searchParams }: PageProps) {
       .filter((c) => !seen.has(c.media.id) && seen.add(c.media.id)).slice(0, 8)
       .map((c) => ({ id: c.id, slug: c.slug, name: c.name, summary: c.description || c.summary, media: c.media, category: MAT[c.material_group] || 'Apparel', href: `/products?category=${c.slug}` }));
   })();
+  // Then one more denim and one more woven photo (Settings → Home → "What we make: extra … photo").
+  const EXTRA_CARDS = [
+    { key: 'showcase_denim', name: 'Denim shirt & jacket', category: 'Denim', slug: 'denim', summary: 'Western shirts, trucker and sherpa-collar jackets in rinse and mid washes.' },
+    { key: 'showcase_woven', name: 'Woven pant', category: 'Woven', slug: 'woven', summary: 'Chinos and tailored trousers in cotton twill.' },
+  ];
+  const extraCards = EXTRA_CARDS.flatMap(({ key, slug, ...card }) => {
+    const media: Media | undefined = home?.photos?.[key];
+    return media?.url ? [{ id: `sc-${key}`, slug, media, href: `/products?category=${slug}`, ...card }] : [];
+  });
+  const showcase = [...categoryCards, ...extraCards];
   const s = site.settings;
   const h: HomeData = home || { slides: [], stats: [], units: [], categories: [], services: [], buyers: [], certifications: [], awards: [], news: [], initiatives: [], milestones: [] };
 

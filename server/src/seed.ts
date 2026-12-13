@@ -96,6 +96,8 @@ const SETTINGS = (c: SeedContent): SettingDef[] => [
   { key: 'home.hero_image', grp: 'home', label: 'Hero background photo (cursor-reactive 3D)', type: 'media', value: null, sort: 15 },
   { key: 'home.products_body', grp: 'home', label: 'Products text', type: 'text', value: 'Denim and woven pants, shirts, jackets, shorts and overalls, developed with your design team and made to your standard.', sort: 16 },
   { key: 'home.capabilities_body', grp: 'home', label: 'Capabilities banner text', type: 'text', value: 'Sample development, CAD, sourcing, cutting, sewing, washing, finishing and shipping, managed under one roof by one team.', sort: 17 },
+  { key: 'home.showcase_denim_image', grp: 'home', label: 'What we make: extra denim photo (card 3)', type: 'media', value: null, sort: 17 },
+  { key: 'home.showcase_woven_image', grp: 'home', label: 'What we make: extra woven photo (card 4)', type: 'media', value: null, sort: 17 },
   { key: 'home.capabilities_image', grp: 'home', label: 'Capabilities banner photo (leave empty for the 3D woven fabric)', type: 'media', value: 328, sort: 18 },
   { key: 'home.journey_title', grp: 'home', label: 'Production journey heading', value: 'The production journey', sort: 19 },
   { key: 'home.facilities_title', grp: 'home', label: 'Facilities heading', value: 'Inside our factories', sort: 20 },

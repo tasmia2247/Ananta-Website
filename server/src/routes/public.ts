@@ -216,7 +216,7 @@ publicRouter.get('/home', async (req: Request, res: Response) => {
   ]);
   // Photo slots chosen in Settings → Home (media ids) resolved to media objects.
   const photos: HomePhotos = {};
-  for (const k of ['hero', 'capabilities', 'sustain', 'cta']) {
+  for (const k of ['hero', 'capabilities', 'sustain', 'cta', 'showcase_denim', 'showcase_woven']) {
     const id = Number(settings[`home.${k}_image`]);
     if (id) photos[k] = mediaOut(await one('SELECT * FROM media_assets WHERE id=$1 AND NOT is_private', [id]));
   }

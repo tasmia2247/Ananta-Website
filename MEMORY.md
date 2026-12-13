@@ -530,6 +530,7 @@ Run it inside `web/`, then delete `.next-check`.
 - Products header 331 = p47 panels 3-4. All in `ananta-denim-photos-2026-12.mjs` (#384 included). The CATEGORIES part of ananta-range-2026-12.mjs is superseded (old slugs) — do not re-run its apply.
 - Showcase (`web/components/home/Showcase.tsx`): with <= 4 items it uses SPOTS_4 (one row) / SPOTS_M4 (2x2) and `.sc-stage.compact` (height clamp(330px,42vh,430px), 118vw on phones); other cards fade to .07 while one is open. Added after the user complained about the empty second row.
 - Showcase card tags show category names; the line under the cards reads only "Denim / Woven" (user marked it).
+- Dec 13: user asked for 2 more photos under "What we make, with quiet precision." -> the showcase now has 4 cards: Denim cat, Woven cat, then "Denim shirt & jacket" (media 392, p32 crop) and "Woven pant" (media 393, p33 crop of khaki/navy/olive chinos). They are Settings → Home slots `home.showcase_denim_image` / `home.showcase_woven_image` (home API returns `photos.showcase_denim` / `photos.showcase_woven`; card names and summaries are EXTRA_CARDS in `web/app/page.tsx`, both link to their category). Script `server/scripts/ananta-showcase-extra-2026-12.mjs` (preview/apply, re-runnable, replaces in place).
 
 ## Denim and woven are FABRIC families (Dec 2026)
 User: denim covers shirts AND pants, woven covers shirts AND pants; never file denim shirts/jackets under Woven.
