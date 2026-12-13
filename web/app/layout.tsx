@@ -9,6 +9,7 @@ import { getSite, pageMeta } from '@/lib/api';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import SmoothScroll from '@/components/SmoothScroll';
+import NavProgress from '@/components/NavProgress';
 import Cursor from '@/components/Cursor';
 
 export async function generateMetadata() {
@@ -37,6 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <a href="#main" className="skip">Skip to content</a>
         <SmoothScroll />
+        <NavProgress />
         <Header items={site.menus.header || []} settings={s} />
         {children}
         <Footer site={site} />

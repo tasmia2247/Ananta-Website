@@ -4,7 +4,7 @@
   "private": true,
   "description": "Ananta Companies public website (Next.js, port 35001)",
   "scripts": {
-    "dev": "next dev -p 35001",
+    "dev": "next dev --turbopack -p 35001",
     "build": "next build",
     "start": "next start -p 35001"
   },

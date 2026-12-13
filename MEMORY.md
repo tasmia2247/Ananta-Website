@@ -574,3 +574,11 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - The jacket crops from u28 were dropped because they showed hands and a T-shirt.
 - `/clients` still uses the old `.logo-cell` tiles.
 - 2026-12-13: buyer #7 "Tema" had the LC Waikiki logo (media 88) as its logo. On the user's "tumi thik koro" it was set to Display as = text (logo_id kept, approval_note explains). If they upload a real Tema logo, set display_mode back to 'logo'; Do NOT merge or rename Tema to LC Waikiki: TEMA Tekstil (Taha Group) is historically linked to LC Waikiki, but the user wants them kept separate until Ananta verifies what the TEMA buyer account is. Ananta product records list TEMA as a buyer (e.g. TANEM).
+
+## Clicks that "do nothing" until reload (2026-12-13)
+- User: sometimes 2–3 clicks on a menu link (e.g. About) do nothing; a reload works. Cause: the webpack dev server compiled each page on its first visit (/about took 5–6.4s) and nothing showed the click had registered.
+- Fixes:
+  - `web` dev script now runs `next dev --turbopack -p 35001`. First visits dropped to ~1s; client navigations take 0.3–1s.
+  - `web/components/NavProgress.tsx` (mounted in `app/layout.tsx`) shows a thin steel-to-gold bar at the top the moment an internal link to another page is clicked, sets a progress cursor, and finishes when the pathname or search changes. It gives up after 20s.
+- Production (`next build` + `next start`) prebuilds pages, so it was never as slow as dev.
+- After restarting the web dev server on Windows, a leftover `start-server.js` process can keep holding port 35001; stop it first.

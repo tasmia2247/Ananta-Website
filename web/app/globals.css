@@ -1613,3 +1613,13 @@ input, select, textarea { background-color: #fbf7ef; }
   .bc-dots button.on { width: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .bc-card, .bc-fab, .bc-plate { transition: opacity .3s; } }
+
+/* ── Navigation feedback: a bar that starts on click and finishes when the page arrives (Dec 2026) ── */
+.nav-prog { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 1000; pointer-events: none; opacity: 0; transition: opacity .3s .15s; }
+.nav-prog i { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--steel), #d6b98a); box-shadow: 0 0 10px rgba(214,185,138,.6); }
+.nav-prog.loading { opacity: 1; transition: opacity .1s; }
+.nav-prog.loading i { animation: navProg 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+.nav-prog.done { opacity: 0; }
+.nav-prog.done i { transform: scaleX(1); transition: transform .25s ease-out; }
+@keyframes navProg { 0% { transform: scaleX(0); } 10% { transform: scaleX(.35); } 40% { transform: scaleX(.7); } 100% { transform: scaleX(.92); } }
+html.is-navigating, html.is-navigating a { cursor: progress; }
