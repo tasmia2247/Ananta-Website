@@ -563,9 +563,13 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - `web/components/Rail.tsx` has a `rows` mode: wrapping rails, each piece is a Link to its product with "<product_type>" + name under it, brushing past still swings them; the single-row scroller mode (drag, arrows, chosen piece caption) is kept but no page uses it now.
 - CSS: `.rail-sec.rows` block at the end of `web/app/globals.css` (each `.rail-item::before` draws its own stretch of bar so every line has a continuous rail). Desktop 1440 = 5 per line; phone = 2 per line.
 
-## Home clients section: index grid (2026-12-13)
-- User asked to make the home buyer list "more modern and unique". A first try (a free-flowing wall of large serif names with a floating logo) was rejected as too messy ("onek hibijibi"). Keep it tidy and even.
-- Now `web/components/home/BuyerWall.tsx`: a head row (eyebrow, title from `home.clients_title`, big buyer count, "All clients" link), then an even grid of numbered cells with thin rules: 6 columns on desktop, 4 under 1100px and 2 on phone. Each cell shows the brand name in the serif.
-- Desktop hover: the cell lightens, a steel line runs along the bottom, and the logo rises in above the name. Buyers without a logo, or not approved to show it (`display_mode` other than 'logo'), get a navy initials tile instead.
-- Touch screens: the logo or initials tile is always shown.
-- CSS: the `.bw*` block at the end of `web/app/globals.css`. `/clients` still uses the old `.logo-cell` tiles.
+## Home clients section: 3D fabric-card carousel (2026-12-13)
+- History: the logo marquees were replaced first by a free-flowing name wall (rejected: "onek hibijibi"), then by an even grid. The user then sent a reference image ("Our Buyers": navy and beige drape backdrop, fabric close-up cards in perspective, centre card lifted with a gold border, arrows top right, 3 pill dots) and asked for that style, with the logos kept exactly right.
+- Now  (BuyerWall.tsx was deleted), with CSS in the  block at the end of .
+- Each card is a fabric photo with the buyer's REAL logo, unaltered, on a white-ringed plate. Buyers without an approved logo show their name in white bold text instead.
+- Arrows, clicking a side card, swipe/drag and the arrow keys move it. It steps on its own every 3.4s while in view, pausing under the pointer or focus, and not at all with reduced motion.
+- There is one pill per 8 brands, plus an "NN / 24 · name" counter and an "All clients" pill.
+- Side cards turn with their OUTER edges forward (like the reference). On phone the tilt is 5deg and the side cards are smaller.
+- Fabric backgrounds are 7 static files,  (600x800). They are cut by  (preview/apply, run from ) from u18/u19/u20 fabric-only panels: navy folds, navy over beige, beige/navy drape, jeans on a rail.
+- The jacket crops from u28 were dropped because they showed hands and a T-shirt.
+-  still uses the old  tiles.

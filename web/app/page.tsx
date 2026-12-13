@@ -3,7 +3,7 @@ import { api, getSite, pageMeta } from '@/lib/api';
 import PhotoHero from '@/components/home/PhotoHero';
 import GroupCarousel from '@/components/home/GroupCarousel';
 import Showcase from '@/components/home/Showcase';
-import BuyerWall from '@/components/home/BuyerWall';
+import BuyerCarousel from '@/components/home/BuyerCarousel';
 import TiltCard from '@/components/TiltCard';
 import { STEP_ICON, FACILITY_ICON } from '@/components/StepIcons';
 import Timeline from '@/components/home/Timeline';
@@ -296,7 +296,7 @@ export default async function Home({ searchParams }: PageProps) {
 
       {/* ── Clients (only when approved for public display) ─ */}
       {h.buyers.length > 0 && (
-        <BuyerWall title={s['home.clients_title'] || 'Trusted by global brands'}
+        <BuyerCarousel title={s['home.clients_title'] || 'Trusted by global brands'}
           buyers={h.buyers.map((b) => ({ id: b.id, name: b.name, logo: b.display_mode === 'logo' && b.logo?.url ? b.logo : null }))} />
       )}
 
