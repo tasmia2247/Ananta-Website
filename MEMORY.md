@@ -573,3 +573,4 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Fabric backgrounds are 7 static files, `web/public/images/buyers/fabric-01..07.jpg` (600x800). They are cut by `server/scripts/ananta-buyer-fabrics-2026-12.mjs` (preview/apply, run from `server/`) from u18/u19/u20 fabric-only panels: navy folds, navy over beige, beige/navy drape, jeans on a rail.
 - The jacket crops from u28 were dropped because they showed hands and a T-shirt.
 - `/clients` still uses the old `.logo-cell` tiles.
+- 2026-12-13: buyer #7 "Tema" had the LC Waikiki logo (media 88) as its logo. On the user's "tumi thik koro" it was set to Display as = text (logo_id kept, approval_note explains). If they upload a real Tema logo, set display_mode back to 'logo'; if Tema should really be LC Waikiki, rename it and switch back to the logo.
