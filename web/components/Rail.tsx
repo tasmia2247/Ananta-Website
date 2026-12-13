@@ -18,6 +18,11 @@ export interface RailItem {
 export interface RailProps {
   items?: RailItem[];
   label?: string;
+  /**
+   * Show every piece on rails that wrap onto several lines (the All products view).
+   * Each piece is a link to its page with its name underneath; there is no single chosen piece.
+   */
+  rows?: boolean;
 }
 
 interface RailState {
@@ -31,7 +36,7 @@ interface RailState {
  * Brushing the cursor through them swings them (a damped pendulum each), dragging or scrolling
  * the rail makes them lag behind, and the chosen piece lifts with its name below.
  */
-export default function Rail({ items = [], label = 'The Ananta rail' }: RailProps) {
+export default function Rail({ items = [], label = 'The Ananta rail', rows = false }: RailProps) {
   const view = useRef<HTMLDivElement>(null);
   const swings = useRef<(HTMLSpanElement | null)[]>([]);
   const st = useRef<RailState>({ phys: [], kick: null });
@@ -127,6 +132,37 @@ export default function Rail({ items = [], label = 'The Ananta rail' }: RailProp
   if (!items.length) return null;
   const cur = items[sel] || items[0];
 
+  const hanger = (i: number) => (
+    <>
+      <svg className="rail-hanger" viewBox="0 0 120 62" aria-hidden="true">
+        <path d="M60 30 V20 c0-5 7-6 7-12 a7 7 0 0 0 -14 0" />
+        <path d="M60 30 L9 55 q-5 3 0 4 H111 q5-1 0-4 Z" />
+      </svg>
+      <span className="rail-tag">No. {String(i + 1).padStart(2, '0')}</span>
+    </>
+  );
+
+  // All products: several rails, one link per piece, brushing past still swings them.
+  if (rows) {
+    return (
+      <section className="rail-sec rows" data-tone="light" aria-label={label}>
+        <div ref={view} className="rail-view">
+          <div className="rail-track">
+            {items.map((p, i) => (
+              <Link key={p.id} href={`/products/${p.slug}`} className="rail-item" data-cursor="View" draggable={false}>
+                <span className="rail-swing" ref={(el) => { swings.current[i] = el; }}>
+                  {hanger(i)}
+                  <span className="rail-cloth"><Img media={p.media} alt="" sizes="(max-width: 760px) 44vw, 220px" /></span>
+                </span>
+                <span className="rail-lbl">{p.category && <small>{p.category}</small>}<b>{p.name}</b></span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="rail-sec" data-tone="light">
       <div className="wrap rail-head">
@@ -145,11 +181,7 @@ export default function Rail({ items = [], label = 'The Ananta rail' }: RailProp
             <button key={p.id} type="button" className={`rail-item${sel === i ? ' sel' : ''}`} onClick={() => choose(i)}
               aria-pressed={sel === i} aria-label={p.name} draggable={false}>
               <span className="rail-swing" ref={(el) => { swings.current[i] = el; }}>
-                <svg className="rail-hanger" viewBox="0 0 120 62" aria-hidden="true">
-                  <path d="M60 30 V20 c0-5 7-6 7-12 a7 7 0 0 0 -14 0" />
-                  <path d="M60 30 L9 55 q-5 3 0 4 H111 q5-1 0-4 Z" />
-                </svg>
-                <span className="rail-tag">No. {String(i + 1).padStart(2, '0')}</span>
+                {hanger(i)}
                 <span className="rail-cloth"><Img media={p.media} alt="" sizes="220px" /></span>
               </span>
             </button>

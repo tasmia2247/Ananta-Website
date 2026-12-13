@@ -556,3 +556,9 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Server shared types: `server/src/types.ts` (Row, FieldType, FieldDef, ModuleDef, Permissions, AuthUser, SessionRow, SettingDef, and the `Express.Request` augmentation `user? / session? / mod?`). `q/one/many<T>` in `db.ts` are generic.
 - One-off scripts in `server/scripts/*.mjs` now import `../src/db.ts` and `../src/routes/media.ts` (same helpers: `const { q, one, many, pool } = await import('../src/db.ts')`).
 - Gotcha: stopping the server task can leave the old `node --watch` process alive (it kept trying to run the deleted index.js and wrote failures into `.data/server.log`). After TaskStop, check `node.exe` processes with `--watch-path=src` and stop leftovers.
+
+## Products page: hanger rail only on All (2026-12-13)
+- User: the swinging "dancing" hanger rail should appear ONLY on Products → All, show ALL products, on multiple lines; a chosen category (Denim / Woven) shows the normal card grid with no rail.
+- `web/app/products/page.tsx`: no category -> `<Rail rows items={every product} />` (no grid); with a category -> grid only.
+- `web/components/Rail.tsx` has a `rows` mode: wrapping rails, each piece is a Link to its product with "<product_type>" + name under it, brushing past still swings them; the single-row scroller mode (drag, arrows, chosen piece caption) is kept but no page uses it now.
+- CSS: `.rail-sec.rows` block at the end of `web/app/globals.css` (each `.rail-item::before` draws its own stretch of bar so every line has a continuous rail). Desktop 1440 = 5 per line; phone = 2 per line.
