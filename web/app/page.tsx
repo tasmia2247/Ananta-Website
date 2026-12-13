@@ -3,6 +3,7 @@ import { api, getSite, pageMeta } from '@/lib/api';
 import PhotoHero from '@/components/home/PhotoHero';
 import GroupCarousel from '@/components/home/GroupCarousel';
 import Showcase from '@/components/home/Showcase';
+import BuyerWall from '@/components/home/BuyerWall';
 import TiltCard from '@/components/TiltCard';
 import { STEP_ICON, FACILITY_ICON } from '@/components/StepIcons';
 import Timeline from '@/components/home/Timeline';
@@ -295,26 +296,8 @@ export default async function Home({ searchParams }: PageProps) {
 
       {/* ── Clients (only when approved for public display) ─ */}
       {h.buyers.length > 0 && (
-        <section className="sec light" data-tone="light">
-          <div className="wrap">
-            <div className="sec-head">
-              <div>
-                <Reveal><span className="eyebrow">Clients</span></Reveal>
-                <h2 className="h2" style={{ marginTop: 18 }}><Reveal mask>{s['home.clients_title'] || 'Trusted by global brands'}</Reveal></h2>
-              </div>
-              <Link href="/clients" className="link">All clients <Arrow size={16} /></Link>
-            </div>
-          </div>
-          {[h.buyers.filter((_, i) => i % 2 === 0), h.buyers.filter((_, i) => i % 2 === 1)].map((row, r) => row.length > 0 && (
-            <Marquee key={r} speed={r ? 60 : 50} gap={16} reverse={r === 1} className={r ? 'mt-s' : ''}>
-              {row.map((b) => (
-                <div key={b.id} className="logo-cell" style={{ width: 220 }} title={b.name}>
-                  {b.display_mode === 'logo' && b.logo ? <><Img media={b.logo} alt={b.name} sizes="200px" /><small>{b.name}</small></> : <span>{b.name}</span>}
-                </div>
-              ))}
-            </Marquee>
-          ))}
-        </section>
+        <BuyerWall title={s['home.clients_title'] || 'Trusted by global brands'}
+          buyers={h.buyers.map((b) => ({ id: b.id, name: b.name, logo: b.display_mode === 'logo' && b.logo?.url ? b.logo : null }))} />
       )}
 
       {/* ── News ────────────────────────────────────────────── */}
