@@ -6,11 +6,11 @@ import RichContent, { fmtDate } from '@/components/RichContent';
 import Img from '@/components/Img';
 import { Arrow, PILLAR_ICON, Spark } from '@/components/Icons';
 
-/** Page name (URL stays /sustainability). Awards and certifications live on /certifications, not here. */
-const RESPONSIBILITY_NAME = 'Responsibility';
+/** Page name. Awards and certifications live on /certifications, not here. */
+const PAGE_NAME = 'Sustainability';
 
 export async function generateMetadata() {
-  return pageMeta({ title: RESPONSIBILITY_NAME, description: 'LEED-certified buildings, ACCORD-recognised safety, women-empowerment programmes, decades of community work.', path: '/sustainability' });
+  return pageMeta({ title: PAGE_NAME, description: 'LEED-certified buildings, ACCORD-recognised safety, women-empowerment programmes, decades of community work.', path: '/sustainability' });
 }
 
 const PILLARS = [['environment', 'Environment'], ['safety', 'Safety'], ['social', 'Social'], ['welfare', 'Welfare'], ['community', 'Community']];
@@ -19,7 +19,7 @@ export default async function Sustainability() {
   const [init, pages, { settings: s }] = await Promise.all([getList('initiatives', { limit: 200 }), getList('pages', { page_type: 'sustainability' }), getSite()]);
   return (
     <>
-      <PageHero page="sustainability" eyebrow={RESPONSIBILITY_NAME} title={s['home.sustain_title'] || 'Responsibility is part of the fabric.'} lead={s['home.sustain_body']} crumbs={[{ label: RESPONSIBILITY_NAME }]} />
+      <PageHero page="sustainability" eyebrow={PAGE_NAME} title={s['home.sustain_title'] || 'Responsibility is part of the fabric.'} lead={s['home.sustain_body']} crumbs={[{ label: PAGE_NAME }]} />
       {pages.items.length > 0 && (
         <section className="sec tight light" data-tone="light"><div className="wrap">
           <div className="grid g4">

@@ -584,17 +584,18 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - After restarting the web dev server on Windows, a leftover `start-server.js` process can keep holding port 35001; stop it first.
 - `npm run dev` (concurrently -k) kills ALL three servers if any one fails, e.g. web hitting EADDRINUSE on 35001. Then the website still runs but the API is down, so every `/uploads/...` image returns 500. Fix: start only the missing piece (`npm run dev -w server`). Orphan `node --watch-path=src src/index.ts` watchers can pile up and hold 35010 (WebSocket); stop all of them before starting a single API.
 
-## Responsibility page (old Sustainability) (2026-12-14)
+## Sustainability page naming history (2026-12-14)
 - History:
   1. The user first asked to merge the old `recognitions.php` (Awards & Recognitions) into `/sustainability` under the name "Responsibility & Achievements". That added an `#achievements` awards section (commit 1aa282b).
   2. The user then found `/certifications` ("Certifications & awards") already shows certifications and awards, and said to take achievements, awards and certifications OFF this page.
 - Current state:
-  - The page is named "Responsibility". The URL stays `/sustainability`.
+  3. Then the user said to rename "Responsibility" back to "Sustainability" like before ("responsibility ke ager moton sustainability r banao"). Content stayed as in step 2 (no awards, no certifications marquee).
+  - The page is named "Sustainability" again. The URL is `/sustainability`.
   - It shows policy cards plus the five initiative pillars only: no awards section and no certifications marquee.
   - Awards and certifications live ONLY on `/certifications` (footer "Certifications & awards", About page link). The header has no Certifications item.
-  - The hero eyebrow, breadcrumb (also on `[slug]` policy pages) and meta title use "Responsibility".
+  - The hero eyebrow, breadcrumb (also on `[slug]` policy pages) and meta title use "Sustainability".
 - DB:
-  - navigation_items 5 (header, description "People, planet, safety") and 20 (footer_resources) are labelled "Responsibility".
+  - navigation_items 5 (header, description "People, planet, safety") and 20 (footer_resources) are labelled "Sustainability".
   - Redirect 32 `/recognitions.php` points to `/certifications`.
   - The `pagehero.sustainability` setting label was renamed.
   - `seed.ts` matches.

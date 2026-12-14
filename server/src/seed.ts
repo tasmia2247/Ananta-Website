@@ -454,10 +454,10 @@ async function seedContent(c: SeedContent): Promise<void> {
   console.log('• Navigation');
   const nav = async (menu: string, items: string[][]) => { let o = 0; for (const [label, url, description] of items) await insert('navigation_items', { menu, label, url, description: description || null, sort_order: o += 10 }); };
   await nav('header', [['About', '/about', 'Our story since 1992'], ['Business units', '/business-units', 'Six specialised companies'], ['Products', '/products', 'Denim & woven apparel'],
-    ['Capabilities', '/capabilities', 'From sample to shipment'], ['Responsibility', '/sustainability', 'People, planet, safety'], ['News', '/news', 'Latest updates'], ['Careers', '/careers', 'Grow with us']]);
+    ['Capabilities', '/capabilities', 'From sample to shipment'], ['Sustainability', '/sustainability', 'People, planet, safety'], ['News', '/news', 'Latest updates'], ['Careers', '/careers', 'Grow with us']]);
   await nav('footer_company', [['About Ananta', '/about'], ['Leadership', '/about#leadership'], ['Certifications & awards', '/certifications'], ['Clients', '/clients'], ['Careers', '/careers']]);
   await nav('footer_business', [['Business units', '/business-units'], ['Products', '/products'], ['Capabilities', '/capabilities']]);
-  await nav('footer_resources', [['News', '/news'], ['Media', '/media'], ['Downloads', '/downloads'], ['Responsibility', '/sustainability'], ['Bangladesh at a glance', '/bangladesh-at-a-glance'], ['Contact', '/contact']]);
+  await nav('footer_resources', [['News', '/news'], ['Media', '/media'], ['Downloads', '/downloads'], ['Sustainability', '/sustainability'], ['Bangladesh at a glance', '/bangladesh-at-a-glance'], ['Contact', '/contact']]);
 
   // Settings referencing media
   await q(`UPDATE site_settings SET value = $1 WHERE key = 'seo.og_image'`, [JSON.stringify(slides[0].media_id)]);
