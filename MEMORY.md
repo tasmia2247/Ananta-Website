@@ -602,6 +602,38 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - The home section eyebrow still says "Sustainability".
 - The middleware caches redirects for 60s, so a changed redirect takes up to a minute to show.
 
+## Full audit: old ananta.com.bd vs new site (2026-12-14)
+- The user asked for a full system check: is any important info from the live site missing, is everything organised, and a complete test.
+- **Old site:** 28 live pages, inventoried by a subagent. It has no sitemap, privacy, terms or about pages. Its numbers contradict each other: employees 12k/15k/16k, machines 5000/7000/7350, capacity 1.4M/2.4M/2.5M.
+- **New site tests, all pass:**
+  - 81 routes, 90 internal links, 494 images
+  - all 42 legacy redirects (18 `.php` pages + 24 `news.php?news_id`)
+  - 33 API endpoints
+  - server, admin and web typecheck
+  - `next build` (run with `NEXT_DIST_DIR=.next-check`; the build rewrites `web/tsconfig.json`, so revert it after with `git checkout -- web/tsconfig.json`)
+- **Already migrated:** home key figures (statistics), 6 units with their figures, the 3 directors, 3 offices plus hotline, hours and map, machinery, processes (services), facilities, 39 CSR initiatives, CSR/environment/social/safety pages with the old report tables (energy/water, WCA/HIGG scores, ACCORD/Alliance/TÜV), 24 clients, 24 news articles, Bangladesh at a glance, and the careers HR postal address.
+- **Fixed in this audit:**
+  - Search: CMS page `careers-intro` now links to `/careers` (it used to 404).
+  - `/search` now has an `<h1>` and no empty list.
+  - The sitemap no longer lists `/about` twice.
+  - SEO titles and meta descriptions that the seed cut mid-word are re-clipped at a word boundary with "…" (19 news rows). `seed.ts` has a `clip()` helper for this.
+  - Initiatives 15, 17 moved to welfare; 20, 21, 35 moved to social. 35 was renamed "Women in management".
+  - Duplicate equipment 12 and 13 archived.
+  - Awards:
+    - 9 (Higg), 10 (H&M lab) and 12 (SRM) archived; they are certifications and already on that list.
+    - Added awards 13–17 from the news articles: Sustainability Leadership 2022, Sustainable Design & Innovation 2022, Güldenpfennig-RMG Times 2019, H&M Denim Brands 2018, and the Govt OHS Good Practice award (the article gives no year, so its date is empty).
+    - Organizations filled in; sorted newest first.
+  - Certifications: LEED is now "LEED v4.1 Platinum (89 points)"; added "ACCORD recognition: AJL & ABM" (9560 / 12252).
+  - Milestones: added 2023 LEED Platinum.
+  - Product names: Bermuda, Men's, Skinny Jeans (was Burmuda/Menz/Skiny; slugs unchanged).
+  - LinkedIn URL changed to `/company/10244912/`.
+- **Still open (needs the user):**
+  1. Documents. The Downloads page is empty. Not migrated: the company profile PDF (2015, 9 MB) and the per-factory compliance PDFs (environment reports 2018, commitments, Higg, supplier lists, audit reports, and the policies in `*_social/policy-bak/`). Downloading needs the user's permission. Publishing supplier lists and audits is a company decision.
+  2. There is no privacy policy page (the old site had none either), but `/contact` collects personal data.
+  3. The company should confirm current key figures. The site shows the old site's 2014-era numbers, marked "Legacy website figure".
+  4. Not migrated: the old Activities page (8 items, 2014–2017), the BGMEA election 2021 block, the USA fax number, and the 32:68 gender ratio.
+  5. `/investors` is off (`modules.investor_enabled`), and there are no videos or vacancies.
+
 ## Milestones auto-glide (2026-12-14)
 - User: the milestones strip ("An infinite journey" on home, "Our journey" on About) should slide by itself, and scrolling the page must just go down; the section must not hijack scroll.
 - `web/components/home/Timeline.tsx` no longer uses GSAP ScrollTrigger pin/scrub. It renders the milestones twice (the second set `aria-hidden`) inside `.tl-scroll` (overflow-x auto) and a rAF loop advances `scrollLeft` at 42px/s, wrapping by one set width for an endless loop.

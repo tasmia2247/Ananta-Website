@@ -324,7 +324,8 @@ publicRouter.get('/search', async (req: Request, res: Response) => {
   const term = String(req.query.q || '').trim().slice(0, 80);
   if (term.length < 2) return res.json({ results: [] });
   const groups: [string, string, string, (r: Row) => string][] = [
-    ['pages', 'title', 'summary', (r) => `/${r.slug}`],
+    // 'careers-intro' is the text block of /careers, not a page of its own
+    ['pages', 'title', 'summary', (r) => (r.slug === 'careers-intro' ? '/careers' : `/${r.slug}`)],
     ['business_units', 'name', 'tagline', (r) => `/business-units#${r.slug}`],
     ['products', 'name', 'summary', (r) => `/products/${r.slug}`],
     ['services', 'name', 'summary', () => '/capabilities'],

@@ -152,7 +152,9 @@ function md(lines: string | string[] | undefined): string {
   return sanitizeRich(out.join('\n'));
 }
 const paras = (s: unknown): string => sanitizeRich(String(s || '').split(/\n{2,}/).map((p) => `<p>${esc(p.trim())}</p>`).join(''));
-const firstSentence = (s: unknown, max = 300): string => { const t = String(s || '').replace(/\s+/g, ' ').trim(); const m = t.match(/^(.{40,}?[.!?])\s/); return (m ? m[1] : t).slice(0, max); };
+/** Shorten to `max` characters at a word boundary (adds "…" when cut), so titles and descriptions never end mid-word. */
+const clip = (s: string, max: number): string => { if (s.length <= max) return s; const cut = s.slice(0, max - 1); const sp = cut.lastIndexOf(' '); return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:–-]+$/, '')}…`; };
+const firstSentence = (s: unknown, max = 300): string => { const t = String(s || '').replace(/\s+/g, ' ').trim(); const m = t.match(/^(.{40,}?[.!?])\s/); return clip(m ? m[1] : t, max); };
 const toInt = (s: unknown): number | null => { const m = String(s ?? '').replace(/,/g, '').match(/\d+/); return m ? Number(m[0]) : null; };
 
 async function insert(key: string, data: Row, status = 'published'): Promise<Row> {
@@ -395,7 +397,7 @@ async function seedContent(c: SeedContent): Promise<void> {
       summary: firstSentence(n.body, 380), body: paras(n.body), cover_id: imgs[0] || null, gallery: imgs.slice(1),
       featured: [137, 135, 134, 130].includes(n.source_id), legacy_url: `/news.php?news_id=${n.source_id}`,
       business_unit_ids: /garments ltd|sportswear/i.test(n.title) ? [unitId('AGL')].filter(Boolean) : [],
-      seo_title: n.title.slice(0, 70), meta_description: firstSentence(n.body, 160),
+      seo_title: clip(n.title, 70), meta_description: firstSentence(n.body, 160),
       owner: yr ? null : 'Corporate communications', review_date: plusDays(30),
     });
     newsMap[n.source_id] = row;
