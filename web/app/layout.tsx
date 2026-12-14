@@ -10,7 +10,6 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import SmoothScroll from '@/components/SmoothScroll';
 import NavProgress from '@/components/NavProgress';
-import Cursor from '@/components/Cursor';
 
 export async function generateMetadata() {
   const { settings } = await getSite();
@@ -42,7 +41,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <Header items={site.menus.header || []} settings={s} />
         {children}
         <Footer site={site} />
-        <Cursor />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(org).replace(/</g, '\u003c') }} />
       </body>
     </html>

@@ -307,7 +307,7 @@ Run it inside `web/`, then delete `.next-check`.
   - not-found, sitemap, robots: robots disallows everything until `seo.allow_indexing` is on
 - **Site-wide chrome:**
   - `SmoothScroll` (Lenis on the GSAP ticker; exposes `window.__lenis`, plus a progress line)
-  - `Cursor` (dot and ring; `data-cursor="Label"` shows a label)
+  - The custom `Cursor` (dot and ring) was REMOVED on 2026-12-14 at the user's request ("cursor er gol remove koro, normal cursor rakho"). The site uses the normal system cursor. Leftover `data-cursor="..."` attributes on links are harmless; do not bring the custom cursor back.
   - `Header` (hides on scroll down, full-screen menu below 1120 px)
   - `template.tsx` (steel curtain page transition)
 - **`middleware.ts`:** legacy redirects from `/api/public/redirects`, cached for 60 s, matching path and query (for example `/news.php?news_id=127`).
@@ -582,3 +582,4 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
   - `web/components/NavProgress.tsx` (mounted in `app/layout.tsx`) shows a thin steel-to-gold bar at the top the moment an internal link to another page is clicked, sets a progress cursor, and finishes when the pathname or search changes. It gives up after 20s.
 - Production (`next build` + `next start`) prebuilds pages, so it was never as slow as dev.
 - After restarting the web dev server on Windows, a leftover `start-server.js` process can keep holding port 35001; stop it first.
+- `npm run dev` (concurrently -k) kills ALL three servers if any one fails, e.g. web hitting EADDRINUSE on 35001. Then the website still runs but the API is down, so every `/uploads/...` image returns 500. Fix: start only the missing piece (`npm run dev -w server`). Orphan `node --watch-path=src src/index.ts` watchers can pile up and hold 35010 (WebSocket); stop all of them before starting a single API.

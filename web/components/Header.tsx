@@ -50,7 +50,7 @@ export default function Header({ items = [], settings = {} }: HeaderProps) {
       if (y < last.current - 2) setHide(false);
       last.current = y;
       // read the tone of the section under the header so the logo/text stays legible
-      const under = document.elementsFromPoint(innerWidth / 2, 40).find((n) => !n.closest('.hdr, .menu, .cursor') && n.closest('[data-tone]'));
+      const under = document.elementsFromPoint(innerWidth / 2, 40).find((n) => !n.closest('.hdr, .menu') && n.closest('[data-tone]'));
       setTone(under?.closest<HTMLElement>('[data-tone]')?.dataset.tone || 'dark');
     };
     check();
