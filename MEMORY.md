@@ -227,7 +227,7 @@ Run it inside `web/`, then delete `.next-check`.
   5. Production journey: 7 tiles picked from services by icon (sample, sourcing, cutting, sewing, washing, finishing, logistics). They expand on hover; a service photo is used when it has one. On mobile they scroll horizontally.
   6. Facilities: up to 6 icon cards, one per icon, capabilities first. Icons are in `components/StepIcons.tsx`.
   7. Sustainability band: the photo from `home.sustain_image`, or the 3D globe when empty. It shows 3 initiatives that have a `metric`, plus the certifications marquee.
-  8. Pinned milestones, clients marquee, news and the fabric CTA, all unchanged.
+  8. Milestones, clients marquee, news and the fabric CTA, all unchanged. (Milestones are no longer pinned: see "Milestones auto-glide" below.)
 - **Spacing and reveals (2026-12-09):** the user reported big empty gaps on the home page. Two causes:
   - Reveals fired late: threshold .18, rootMargin -8%, and a 1.1 s fade.
   - Section padding was tall: up to 180 px each side, and the bands were 92vh.
@@ -583,3 +583,11 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Production (`next build` + `next start`) prebuilds pages, so it was never as slow as dev.
 - After restarting the web dev server on Windows, a leftover `start-server.js` process can keep holding port 35001; stop it first.
 - `npm run dev` (concurrently -k) kills ALL three servers if any one fails, e.g. web hitting EADDRINUSE on 35001. Then the website still runs but the API is down, so every `/uploads/...` image returns 500. Fix: start only the missing piece (`npm run dev -w server`). Orphan `node --watch-path=src src/index.ts` watchers can pile up and hold 35010 (WebSocket); stop all of them before starting a single API.
+
+## Milestones auto-glide (2026-12-14)
+- User: the milestones strip ("An infinite journey" on home, "Our journey" on About) should slide by itself, and scrolling the page must just go down; the section must not hijack scroll.
+- `web/components/home/Timeline.tsx` no longer uses GSAP ScrollTrigger pin/scrub. It renders the milestones twice (the second set `aria-hidden`) inside `.tl-scroll` (overflow-x auto) and a rAF loop advances `scrollLeft` at 42px/s, wrapping by one set width for an endless loop.
+  - Pauses: hover, focus, touch, off-screen (IntersectionObserver), hidden tab; resumes 2.5s after a manual scroll or drag. Mouse drag scrolls it (grab cursor); reduced motion keeps it still.
+  - The bottom `.tl-progress` bar shows position within one set.
+  - Loops only when one set is at least as wide as the strip.
+- Testing note: the Browser pane can throttle rAF to about 1 frame per second, so the glide looks slow there; judge speed by the scrollLeft change only when the pane runs at full frame rate.
