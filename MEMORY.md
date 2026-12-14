@@ -584,6 +584,20 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - After restarting the web dev server on Windows, a leftover `start-server.js` process can keep holding port 35001; stop it first.
 - `npm run dev` (concurrently -k) kills ALL three servers if any one fails, e.g. web hitting EADDRINUSE on 35001. Then the website still runs but the API is down, so every `/uploads/...` image returns 500. Fix: start only the missing piece (`npm run dev -w server`). Orphan `node --watch-path=src src/index.ts` watchers can pile up and hold 35010 (WebSocket); stop all of them before starting a single API.
 
+## Responsibility & Achievements page (2026-12-14)
+- User asked to merge the old site's `recognitions.php` (Awards & Recognitions) into `/sustainability` and give it a name mixing achievement and responsibility.
+- Name: "Responsibility & Achievements". The URL stays `/sustainability` (links, sitemap and SEO unchanged).
+- The 12 recognitions were already in `app.awards` (ids 1–12; the old page lists the Higg Index one twice), so no import was needed.
+- `web/app/sustainability/page.tsx`: the hero eyebrow, breadcrumb and meta title use the new name. A new light section `#achievements` ("Achievements" / "Awards & recognition") shows every award: photo, year, title, first paragraph, and "Read more" for the rest. It sits after the pillars and before the certifications marquee.
+- `[slug]` policy pages: the breadcrumb label is the new name.
+- DB:
+  - navigation_items 5 (header) and 20 (footer_resources) are labelled "Responsibility & Achievements".
+  - Redirect 32 `/recognitions.php` points to `/sustainability#achievements` (was `/certifications`).
+  - The `pagehero.sustainability` setting label was renamed.
+  - `seed.ts` was updated to match.
+- `/certifications` still lists the awards too. The home section eyebrow still says "Sustainability".
+- The middleware caches redirects for 60s, so a changed redirect takes up to a minute to show.
+
 ## Milestones auto-glide (2026-12-14)
 - User: the milestones strip ("An infinite journey" on home, "Our journey" on About) should slide by itself, and scrolling the page must just go down; the section must not hijack scroll.
 - `web/components/home/Timeline.tsx` no longer uses GSAP ScrollTrigger pin/scrub. It renders the milestones twice (the second set `aria-hidden`) inside `.tl-scroll` (overflow-x auto) and a rAF loop advances `scrollLeft` at 42px/s, wrapping by one set width for an endless loop.

@@ -29,7 +29,7 @@ export default async function CmsPage({ params, searchParams }: PageProps<{ slug
   return (
     <>
       <PageHero page="pages" eyebrow={p.eyebrow || (legal ? 'Legal' : p.page_type === 'sustainability' ? 'Sustainability' : null)} title={p.title} lead={p.summary}
-        crumbs={[...(p.page_type === 'sustainability' ? [{ label: 'Sustainability', href: '/sustainability' }] : []), { label: p.title }]} />
+        crumbs={[...(p.page_type === 'sustainability' ? [{ label: 'Responsibility & Achievements', href: '/sustainability' }] : []), { label: p.title }]} />
       <ParallaxImage media={p.hero_media} />
       {p.body && (
         <section className="sec white" data-tone="light">
