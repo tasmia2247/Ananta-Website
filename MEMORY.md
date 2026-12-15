@@ -643,22 +643,10 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
   - Loops only when one set is at least as wide as the strip.
 - Testing note: the Browser pane can throttle rAF to about 1 frame per second, so the glide looks slow there; judge speed by the scrollLeft change only when the pane runs at full frame rate.
 
-## Side reveals and zigzag features (2026-12-15)
-- User: "kichu jayga aro interactive and dynamic koro, 2 pashe theke image text ashe" (modern site, image and text entering from both sides).
-- `Reveal` has `from="left" | "right"`: classes `rv-l` / `rv-r` slide in horizontally; with `img` it becomes `rv-wl` / `rv-wr`, a side wipe.
-  - The wipe clips the photo INSIDE the frame (`.rv-img.rv-wl > *`), never the observed element: Chrome's IntersectionObserver treats a fully clipped element (`inset(0 100% 0 0)`) as not intersecting, so `.in` was never added.
-- Grids with class `slide-x` (`g3`, `g4`, `fac`): outer columns slide in from their own edge, middle ones rise; breakpoints follow the grid's own column counts (1000px / 640px, `.fac` 900px).
-- `components/Parallax.tsx` (client): sets `--py` on `.plx` while on screen; the photo inside is 18% taller than its frame.
-- `components/SideFeature.tsx`: photo plus text side by side (`.feat`, `flip` puts the photo on the right), photo wipes in from its side with parallax, text from the other side, optional `badge` card overlapping the photo corner.
-- Used on:
-  - Home Capabilities: now a split `.feat-sec` with the denim photo and a "N in-house services" badge. The old full-bleed band remains only as the fallback when no capabilities photo is set.
-  - Sustainability: each pillar's first initiative with a photo leads as a zigzag feature (alternating sides), the rest stay cards.
-- Fix (same day, user: "lag hocche, dui side theke component thik moto ashtechena"):
-  - Reveals used to fire with the element's top at 685–790px on a 768px screen, so the slide ran off screen. Side reveals and `.slide-x` children now use a bottom margin of -18%, so they start at about 75–80% of the screen height.
-  - Once-only reveals stretch the IO root 100000px upward, so content that a fast or janky scroll jumped past still reveals. Before this, 4 home elements stayed invisible.
-  - `components/PauseOffscreen.tsx` (mounted in the layout) adds `.is-off` to `.ph` and `.marquee` while they are off screen; CSS pauses their animations. Parallax `will-change` was removed.
-  - The machine itself was the main lag: 7.3 GB of RAM with 0.5 GB free, and a second Next dev server from `D:\Ananta Website 2` on port 35003 using about 1.1 GB. That one is not ours; ask before stopping it.
-- Side props were also added to:
-  - Home: group head, section-head links, the sustainability band text and stats, and news (feature card from the left, the others from the right).
-  - Product detail: the viewer from the left, the info from the right.
-  - CMS text blocks, the careers body, and the capabilities, about and sustainability grids.
+## Side transitions: tried and removed (2026-12-15)
+- User first asked for image and text entering from both sides ("2 pashe theke image text ashe"); I built side slides, zigzag photo/text features and parallax (commit 3573323). The user then said "dui side theke je transition diso remove koro, age jemon chilo omon e rakho". Everything was reverted: the pages are back to 7fe856f, and `SideFeature.tsx` and `Parallax.tsx` are deleted. Do NOT reintroduce side or zigzag reveals unless asked.
+- Kept from that work (not visual):
+  - `useInView` (Reveal.tsx): once-only reveals stretch the IntersectionObserver root 100000px upward, so content a fast or janky scroll jumped past still reveals. Before this, some elements stayed invisible.
+  - `components/PauseOffscreen.tsx` (mounted in the layout) adds `.is-off` to `.ph` and `.marquee` while they are off screen; CSS pauses their animations.
+- Lesson if a reveal effect is ever needed again: Chrome's IntersectionObserver treats a fully clipped target (`clip-path: inset(0 100% 0 0)`) as not intersecting.
+- The machine is low on memory: 7.3 GB of RAM with 0.5 GB free, and a second Next dev server from `D:\Ananta Website 2` on port 35003 using about 1.1 GB. That server is not ours; ask before stopping it.
