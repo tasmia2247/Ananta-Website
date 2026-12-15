@@ -56,7 +56,7 @@ export default async function About({ searchParams }: PageProps) {
             {([['Board of directors', board], ['Management', mgmt]] as [string, Entry[]][]).map(([label, list]) => list.length > 0 && (
               <div key={label} style={{ marginBottom: 56 }}>
                 <h3 className="h4" style={{ marginBottom: 24 }}>{label}</h3>
-                <div className="grid g4">
+                <div className="grid g4 slide-x">
                   {list.map((x, i) => (
                     <Reveal key={x.id} delay={i * 0.06}>
                       <TiltCard className="card person" max={6}>

@@ -21,7 +21,7 @@ export default async function Careers() {
   return (
     <>
       <PageHero page="careers" eyebrow="Careers" title={p?.title || 'Grow with us'} lead={p?.summary || 'Join thousands of people building world-class apparel in Bangladesh.'} crumbs={[{ label: 'Careers' }]} />
-      {p?.body && <section className="sec white" data-tone="light"><div className="wrap split"><div><h2 className="h3">Life at Ananta</h2></div><Reveal><RichContent html={p.body} /></Reveal></div></section>}
+      {p?.body && <section className="sec white" data-tone="light"><div className="wrap split"><div><h2 className="h3">Life at Ananta</h2></div><Reveal from="right"><RichContent html={p.body} /></Reveal></div></section>}
       <section className="sec light" data-tone="light"><div className="wrap">
         <div className="sec-head"><h2 className="h2"><Reveal mask>Open positions</Reveal></h2><p className="muted">{jobs.items.length ? `${jobs.items.length} open role${jobs.items.length > 1 ? 's' : ''}` : 'No open roles right now'}</p></div>
         {jobs.items.length === 0 ? <p className="muted">There are no advertised vacancies at the moment. You are welcome to send a general application below.</p> : (

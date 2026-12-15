@@ -12,6 +12,7 @@ import Reveal from '@/components/Reveal';
 import Marquee from '@/components/Marquee';
 import Magnetic from '@/components/Magnetic';
 import Img from '@/components/Img';
+import SideFeature from '@/components/SideFeature';
 import { Mark } from '@/components/Logo';
 import { Arrow, ArrowUR, PILLAR_ICON, Spark } from '@/components/Icons';
 
@@ -120,10 +121,10 @@ export default async function Home({ searchParams }: PageProps) {
           <div className="wrap">
             <div className="grp-head">
               <div>
-                <Reveal><span className="eyebrow">Our group</span></Reveal>
+                <Reveal from="left"><span className="eyebrow">Our group</span></Reveal>
                 <h2 className="h2" style={{ marginTop: 18 }}><Reveal mask>{s['home.units_title'] || 'Six specialised companies.'}</Reveal></h2>
               </div>
-              <Reveal delay={0.12} className="grp-intro">
+              <Reveal from="right" delay={0.12} className="grp-intro">
                 <p className="lead">{s['home.units_body']}</p>
                 <div className="row" style={{ marginTop: 22, gap: 22 }}>
                   <Link href="/about" className="link">Our story <Arrow size={16} /></Link>
@@ -167,20 +168,33 @@ export default async function Home({ searchParams }: PageProps) {
         </div>
       </Showcase>
 
-      {/* ── Capabilities banner ─────────────────────────────── */}
-      <section className="band" data-tone="dark">
-        {photos.capabilities ? <div className="band-photo"><Img media={photos.capabilities} alt="" sizes="100vw" /></div>
-          : <Stage scene="fabric" className="band-canvas" amp={1.1} density={96} />}
-        <div className="band-shade" aria-hidden="true" />
-        <div className="wrap band-in">
-          <Reveal><span className="eyebrow">Capabilities</span></Reveal>
-          <h2 className="h2 band-title" style={{ marginTop: 22 }}><Reveal mask>{s['home.process_title'] || 'From idea to global delivery.'}</Reveal></h2>
-          <Reveal delay={0.15}><p className="lead">{s['home.capabilities_body']}</p></Reveal>
-          <Reveal delay={0.25}>
-            <Magnetic strength={0.35}><Link href="/capabilities" className="btn light">Explore capabilities<span className="arr"><Arrow size={16} /></span></Link></Magnetic>
-          </Reveal>
-        </div>
-      </section>
+      {/* ── Capabilities: photo and text enter from opposite sides ── */}
+      {photos.capabilities ? (
+        <section className="sec dark feat-sec" data-tone="dark">
+          <div className="wrap">
+            <SideFeature media={photos.capabilities}
+              badge={h.services.length > 0 ? <><b>{h.services.length}</b><small>in-house services, from sample to shipment</small></> : null}>
+              <span className="eyebrow">Capabilities</span>
+              <h2 className="h2 feat-title"><Reveal mask>{s['home.process_title'] || 'From idea to global delivery.'}</Reveal></h2>
+              <p className="lead">{s['home.capabilities_body']}</p>
+              <Magnetic strength={0.35}><Link href="/capabilities" className="btn light">Explore capabilities<span className="arr"><Arrow size={16} /></span></Link></Magnetic>
+            </SideFeature>
+          </div>
+        </section>
+      ) : (
+        <section className="band" data-tone="dark">
+          <Stage scene="fabric" className="band-canvas" amp={1.1} density={96} />
+          <div className="band-shade" aria-hidden="true" />
+          <div className="wrap band-in">
+            <Reveal from="left"><span className="eyebrow">Capabilities</span></Reveal>
+            <h2 className="h2 band-title" style={{ marginTop: 22 }}><Reveal mask>{s['home.process_title'] || 'From idea to global delivery.'}</Reveal></h2>
+            <Reveal from="left" delay={0.15}><p className="lead">{s['home.capabilities_body']}</p></Reveal>
+            <Reveal from="left" delay={0.25}>
+              <Magnetic strength={0.35}><Link href="/capabilities" className="btn light">Explore capabilities<span className="arr"><Arrow size={16} /></span></Link></Magnetic>
+            </Reveal>
+          </div>
+        </section>
+      )}
 
       {/* ── Production journey ──────────────────────────────── */}
       {journey.length > 0 && (
@@ -191,7 +205,7 @@ export default async function Home({ searchParams }: PageProps) {
                 <Reveal><span className="eyebrow">How we work</span></Reveal>
                 <h2 className="h2" style={{ marginTop: 18 }}><Reveal mask>{s['home.journey_title'] || 'The production journey'}</Reveal></h2>
               </div>
-              <Reveal delay={0.15}><Link href="/capabilities" className="link">Every capability <Arrow size={16} /></Link></Reveal>
+              <Reveal from="right" delay={0.15}><Link href="/capabilities" className="link">Every capability <Arrow size={16} /></Link></Reveal>
             </div>
             <Reveal className="jr" style={{ '--n': journey.length }}>
               {journey.map((sv, n) => {
@@ -222,9 +236,9 @@ export default async function Home({ searchParams }: PageProps) {
                 <Reveal><span className="eyebrow">Facilities</span></Reveal>
                 <h2 className="h2" style={{ marginTop: 18 }}><Reveal mask>{s['home.facilities_title'] || 'Inside our factories'}</Reveal></h2>
               </div>
-              <Reveal delay={0.15}><Link href="/business-units" className="link">Visit the companies <Arrow size={16} /></Link></Reveal>
+              <Reveal from="right" delay={0.15}><Link href="/business-units" className="link">Visit the companies <Arrow size={16} /></Link></Reveal>
             </div>
-            <div className="fac">
+            <div className="fac slide-x">
               {facilities.map((f, n) => {
                 const I = FACILITY_ICON[f.icon] || FACILITY_ICON.factory;
                 return (
@@ -262,16 +276,16 @@ export default async function Home({ searchParams }: PageProps) {
           : <Stage scene="globe" className="band-canvas" />}
         <div className="band-shade" aria-hidden="true" />
         <div className="wrap band-in">
-          <Reveal><span className="eyebrow">Sustainability</span></Reveal>
+          <Reveal from="left"><span className="eyebrow">Sustainability</span></Reveal>
           <h2 className="h2 band-title" style={{ marginTop: 22 }}><Reveal mask>{s['home.sustain_title'] || 'Responsibility is part of the fabric.'}</Reveal></h2>
-          <Reveal delay={0.15}><p className="lead">{s['home.sustain_body']}</p></Reveal>
-          <Reveal delay={0.25}><Link href="/sustainability" className="btn light">Our commitments<span className="arr"><Arrow size={16} /></span></Link></Reveal>
+          <Reveal from="left" delay={0.15}><p className="lead">{s['home.sustain_body']}</p></Reveal>
+          <Reveal from="left" delay={0.25}><Link href="/sustainability" className="btn light">Our commitments<span className="arr"><Arrow size={16} /></span></Link></Reveal>
           {highlights.length > 0 && (
             <div className="sus-stats">
               {highlights.map((it, n) => {
                 const I = PILLAR_ICON[it.pillar] || Spark;
                 return (
-                  <Reveal key={it.id} delay={0.1 * n} className="sus-stat">
+                  <Reveal key={it.id} from="right" delay={0.15 + 0.12 * n} className="sus-stat">
                     <span className="sus-i"><I size={24} /></span>
                     <div><b>{it.metric}</b><small>{it.title}</small></div>
                   </Reveal>
@@ -309,11 +323,11 @@ export default async function Home({ searchParams }: PageProps) {
                 <Reveal><span className="eyebrow">Newsroom</span></Reveal>
                 <h2 className="h2" style={{ marginTop: 18 }}><Reveal mask>{s['home.news_title'] || 'Latest from Ananta'}</Reveal></h2>
               </div>
-              <Reveal delay={0.15}><Link href="/news" className="link">All news <Arrow size={16} /></Link></Reveal>
+              <Reveal from="right" delay={0.15}><Link href="/news" className="link">All news <Arrow size={16} /></Link></Reveal>
             </div>
             <div className="grid g4" style={{ alignItems: 'start' }}>
               {[featured, ...moreNews.slice(0, 4)].map((a, i) => (
-                <Reveal key={a.id} className={i === 0 ? 'news-feature' : ''} delay={(i % 3) * 0.08}>
+                <Reveal key={a.id} from={i === 0 ? 'left' : 'right'} className={i === 0 ? 'news-feature' : ''} delay={i === 0 ? 0 : 0.08 * i}>
                   <Link href={`/news/${a.slug}`} className="card news-card" data-cursor="Read" style={{ display: 'block' }}>
                     <div className="card-media">{a.cover ? <Img media={a.cover} sizes={i === 0 ? '(max-width: 1000px) 100vw, 50vw' : '(max-width: 1000px) 50vw, 25vw'} /> : null}</div>
                     <div className="card-b">

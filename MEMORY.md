@@ -642,3 +642,18 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
   - The bottom `.tl-progress` bar shows position within one set.
   - Loops only when one set is at least as wide as the strip.
 - Testing note: the Browser pane can throttle rAF to about 1 frame per second, so the glide looks slow there; judge speed by the scrollLeft change only when the pane runs at full frame rate.
+
+## Side reveals and zigzag features (2026-12-15)
+- User: "kichu jayga aro interactive and dynamic koro, 2 pashe theke image text ashe" (modern site, image and text entering from both sides).
+- `Reveal` has `from="left" | "right"`: classes `rv-l` / `rv-r` slide in horizontally; with `img` it becomes `rv-wl` / `rv-wr`, a side wipe.
+  - The wipe clips the photo INSIDE the frame (`.rv-img.rv-wl > *`), never the observed element: Chrome's IntersectionObserver treats a fully clipped element (`inset(0 100% 0 0)`) as not intersecting, so `.in` was never added.
+- Grids with class `slide-x` (`g3`, `g4`, `fac`): outer columns slide in from their own edge, middle ones rise; breakpoints follow the grid's own column counts (1000px / 640px, `.fac` 900px).
+- `components/Parallax.tsx` (client): sets `--py` on `.plx` while on screen; the photo inside is 18% taller than its frame.
+- `components/SideFeature.tsx`: photo plus text side by side (`.feat`, `flip` puts the photo on the right), photo wipes in from its side with parallax, text from the other side, optional `badge` card overlapping the photo corner.
+- Used on:
+  - Home Capabilities: now a split `.feat-sec` with the denim photo and a "N in-house services" badge. The old full-bleed band remains only as the fallback when no capabilities photo is set.
+  - Sustainability: each pillar's first initiative with a photo leads as a zigzag feature (alternating sides), the rest stay cards.
+- Side props were also added to:
+  - Home: group head, section-head links, the sustainability band text and stats, and news (feature card from the left, the others from the right).
+  - Product detail: the viewer from the left, the info from the right.
+  - CMS text blocks, the careers body, and the capabilities, about and sustainability grids.

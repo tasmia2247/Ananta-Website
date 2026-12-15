@@ -32,13 +32,16 @@ export interface RevealProps extends Omit<AllHTMLAttributes<HTMLElement>, 'as' |
   delay?: number;
   mask?: boolean;
   img?: boolean;
+  /** Enter from this side instead of rising up; with `img`, the photo wipes open from that side. */
+  from?: 'left' | 'right';
   style?: StyleWithVars;
 }
 
-export default function Reveal({ as: Tag = 'div', className = '', delay = 0, mask = false, img = false, children, style, ...rest }: RevealProps) {
+export default function Reveal({ as: Tag = 'div', className = '', delay = 0, mask = false, img = false, from, children, style, ...rest }: RevealProps) {
   const ref = useRef<HTMLElement>(null);
   useInView(ref);
-  const cls = mask ? 'rv-mask' : img ? 'rv-img' : 'rv';
+  const side = from === 'left' ? (img ? ' rv-wl' : ' rv-l') : from === 'right' ? (img ? ' rv-wr' : ' rv-r') : '';
+  const cls = (mask ? 'rv-mask' : img ? 'rv-img' : 'rv') + (mask ? '' : side);
   return (
     <Tag ref={ref} className={`${cls} ${className}`} style={{ ...style, '--d': `${delay}s` }} {...rest}>
       {mask ? <span>{children}</span> : children}

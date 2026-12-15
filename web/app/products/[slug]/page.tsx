@@ -35,7 +35,7 @@ export default async function Product({ params, searchParams }: PageProps<{ slug
     <>
       <section className="pd" data-tone="light" style={{ '--tint': backdrop(p.media?.palette, 0.55) || 'var(--powder)' }}>
         <div className="wrap pd-grid">
-          <Reveal className="pd-view"><ProductViewer media={p.media} back={p.gallery?.[0]} name={p.name} /></Reveal>
+          <Reveal from="left" className="pd-view"><ProductViewer media={p.media} back={p.gallery?.[0]} name={p.name} /></Reveal>
           <div className="pd-info">
             <nav className="crumbs pd-crumbs" aria-label="Breadcrumb">
               <Link href="/products">Products</Link>
@@ -43,11 +43,11 @@ export default async function Product({ params, searchParams }: PageProps<{ slug
             </nav>
             {(p.product_type || cat) && <Reveal><span className="eyebrow">{p.product_type || p.category_items!.map((c) => c.title).join(' · ')}</span></Reveal>}
             <h1 className="pd-title"><Reveal mask delay={0.05}>{p.name}</Reveal></h1>
-            <Reveal delay={0.15}>
+            <Reveal from="right" delay={0.15}>
               {p.description ? <RichContent html={p.description} /> : fallback && <p className="pd-lead">{fallback}</p>}
             </Reveal>
             {(p.product_type || p.materials || specs.length > 0 || (p.business_unit_items?.length ?? 0) > 0) && (
-              <Reveal delay={0.22}>
+              <Reveal from="right" delay={0.22}>
                 <dl className="pd-spec">
                   {p.product_type && <div><dt>Type</dt><dd>{p.product_type}</dd></div>}
                   {p.materials && <div><dt>Materials</dt><dd>{p.materials}</dd></div>}
@@ -57,11 +57,11 @@ export default async function Product({ params, searchParams }: PageProps<{ slug
               </Reveal>
             )}
             {(p.media?.palette?.length ?? 0) > 0 && (
-              <Reveal delay={0.25}>
+              <Reveal from="right" delay={0.25}>
                 <div className="pd-colours"><span className="pd-k">Colour story</span><Swatches palette={p.media!.palette} variant="cards" n={4} /></div>
               </Reveal>
             )}
-            <Reveal delay={0.28}>
+            <Reveal from="right" delay={0.28}>
               <div className="row pd-act">
                 <Link href={`/contact?type=buyer&product=${encodeURIComponent(p.name)}`} className="btn">Enquire about this product<span className="arr"><Arrow size={16} /></span></Link>
                 {p.document && <a href={p.document.url} className="link"><Download size={16} /> Spec sheet</a>}
@@ -73,7 +73,7 @@ export default async function Product({ params, searchParams }: PageProps<{ slug
       {(related.more?.length ?? 0) > 0 && (
         <section className="sec light pd-rel" data-tone="light"><div className="wrap">
           <h2 className="h3" style={{ marginBottom: 28 }}>More like this</h2>
-          <div className="grid g4">{related.more!.map((x, i) => (
+          <div className="grid g4 slide-x">{related.more!.map((x, i) => (
             <Reveal key={x.id} delay={i * 0.06}>
               <Link href={`/products/${x.slug}`} className="pcard" data-cursor="View" style={{ display: 'block', '--tint': backdrop(x.media?.palette) || 'var(--paper)' }}>
                 <div className="pcard-media">{x.media && <Img media={x.media} sizes="25vw" />}</div>

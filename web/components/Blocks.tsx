@@ -29,8 +29,8 @@ export default function Blocks({ blocks = [] }: { blocks?: Block[] | null }) {
       case 'text':
         return (
           <section key={key} className="sec tight white" data-tone="light"><div className="wrap split">
-            <div>{b.title && <h2 className="h3"><Reveal mask>{b.title}</Reveal></h2>}</div>
-            <Reveal><RichContent html={b.body} /></Reveal>
+            <Reveal from="left">{b.title && <h2 className="h3">{b.title}</h2>}</Reveal>
+            <Reveal from="right" delay={0.12}><RichContent html={b.body} /></Reveal>
           </div></section>
         );
       case 'image':
@@ -59,7 +59,7 @@ export default function Blocks({ blocks = [] }: { blocks?: Block[] | null }) {
         return (
           <section key={key} className="sec tight light" data-tone="light"><div className="wrap">
             {b.title && <h2 className="h3" style={{ marginBottom: 32 }}>{b.title}</h2>}
-            <div className="grid g3">{(b.items || []).map((it, j) => <Reveal key={j} className="card card-b" delay={j * 0.06}><h3 className="h4">{it.label}</h3><p className="muted">{it.value}</p></Reveal>)}</div>
+            <div className="grid g3 slide-x">{(b.items || []).map((it, j) => <Reveal key={j} className="card card-b" delay={j * 0.06}><h3 className="h4">{it.label}</h3><p className="muted">{it.value}</p></Reveal>)}</div>
           </div></section>
         );
       case 'cta':

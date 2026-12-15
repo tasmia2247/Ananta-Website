@@ -30,7 +30,7 @@ export default async function Capabilities() {
       <section className="sec white" data-tone="light">
         <div className="wrap">
           <div className="sec-head"><h2 className="h2"><Reveal mask>Every service, in detail</Reveal></h2></div>
-          <div className="grid g3">
+          <div className="grid g3 slide-x">
             {services.items.map((sv, i) => (
               <Reveal key={sv.id} className="card" delay={(i % 3) * 0.06}>
                 {sv.media && <div className="card-media"><Img media={sv.media} sizes="33vw" /></div>}
@@ -48,7 +48,7 @@ export default async function Capabilities() {
       {equipment.items.length > 0 && (
         <section className="sec dark" data-tone="dark"><div className="wrap">
           <div className="sec-head"><h2 className="h2"><Reveal mask>Machinery</Reveal></h2><p className="muted">Quantities as recorded by each business unit.</p></div>
-          <div className="grid g3">
+          <div className="grid g3 slide-x">
             {Object.entries(eqGroups).map(([cat, list]) => (
               <Reveal key={cat}>
                 <h3 className="h4" style={{ marginBottom: 10, color: '#CFE2F0' }}>{CAT_LABEL[cat] || cat}</h3>
@@ -61,7 +61,7 @@ export default async function Capabilities() {
       {facilities.items.length > 0 && (
         <section className="sec light" data-tone="light"><div className="wrap">
           <div className="sec-head"><h2 className="h2"><Reveal mask>Facilities</Reveal></h2></div>
-          <div className="grid g4">
+          <div className="grid g4 slide-x">
             {facilities.items.map((f, i) => (
               <Reveal key={f.id} className="card card-b" delay={(i % 4) * 0.05}>
                 <div className="news-meta">{f.category}</div>
