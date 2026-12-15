@@ -653,6 +653,11 @@ User: denim covers shirts AND pants, woven covers shirts AND pants; never file d
 - Used on:
   - Home Capabilities: now a split `.feat-sec` with the denim photo and a "N in-house services" badge. The old full-bleed band remains only as the fallback when no capabilities photo is set.
   - Sustainability: each pillar's first initiative with a photo leads as a zigzag feature (alternating sides), the rest stay cards.
+- Fix (same day, user: "lag hocche, dui side theke component thik moto ashtechena"):
+  - Reveals used to fire with the element's top at 685–790px on a 768px screen, so the slide ran off screen. Side reveals and `.slide-x` children now use a bottom margin of -18%, so they start at about 75–80% of the screen height.
+  - Once-only reveals stretch the IO root 100000px upward, so content that a fast or janky scroll jumped past still reveals. Before this, 4 home elements stayed invisible.
+  - `components/PauseOffscreen.tsx` (mounted in the layout) adds `.is-off` to `.ph` and `.marquee` while they are off screen; CSS pauses their animations. Parallax `will-change` was removed.
+  - The machine itself was the main lag: 7.3 GB of RAM with 0.5 GB free, and a second Next dev server from `D:\Ananta Website 2` on port 35003 using about 1.1 GB. That one is not ours; ask before stopping it.
 - Side props were also added to:
   - Home: group head, section-head links, the sustainability band text and stats, and news (feature card from the left, the others from the right).
   - Product detail: the viewer from the left, the info from the right.

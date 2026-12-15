@@ -10,6 +10,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import SmoothScroll from '@/components/SmoothScroll';
 import NavProgress from '@/components/NavProgress';
+import PauseOffscreen from '@/components/PauseOffscreen';
 
 export async function generateMetadata() {
   const { settings } = await getSite();
@@ -38,6 +39,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="skip">Skip to content</a>
         <SmoothScroll />
         <NavProgress />
+        <PauseOffscreen />
         <Header items={site.menus.header || []} settings={s} />
         {children}
         <Footer site={site} />

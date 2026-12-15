@@ -1646,7 +1646,7 @@ html.is-navigating, html.is-navigating a { cursor: progress; }
 
 /* ── Parallax photo: a little taller than its frame, drifts with the scroll ── */
 .plx { position: absolute; inset: -9% 0; transition: transform 1.4s var(--ease); }
-.plx img { display: block; width: 100%; height: 100%; object-fit: cover; transform: translate3d(0, var(--py, 0px), 0); will-change: transform; }
+.plx img { display: block; width: 100%; height: 100%; object-fit: cover; transform: translate3d(0, var(--py, 0px), 0); }
 
 /* ── Side feature: photo on one side, text on the other (zigzag) ── */
 .feat { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(40px, 6vw, 110px); align-items: center; }
@@ -1675,6 +1675,8 @@ html.is-navigating, html.is-navigating a { cursor: progress; }
   .feat-media::before { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .plx img { transform: none; } .plx, .feat-media::before { transition: none; } }
+/* looping animations pause while their section is off screen (PauseOffscreen) */
+.is-off, .is-off * { animation-play-state: paused !important; }
 .sus-feat { margin-bottom: clamp(70px, 8vw, 120px); }
 .sus-feat:last-child { margin-bottom: 0; }
 .sus-feat .h3 { margin-top: 4px; }
